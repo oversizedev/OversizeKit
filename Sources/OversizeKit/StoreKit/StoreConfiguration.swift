@@ -4,8 +4,31 @@
 //
 
 import Foundation
+import OversizeCore
+import OversizeServices
 
-enum StoreConfiguration {
+package enum StoreConfiguration {
+    static let storeUnavailableError = CustomError(title: "Purchases are not available in this app")
+    static let noProductsError = CustomError(title: "No products available")
+
+    @MainActor
+    package static var isStoreAvailable: Bool {
+        isStoreAvailable(
+            isStoreKitEnabled: FeatureFlags.app.storeKit,
+            appStoreId: Info.App.appStoreId,
+            productIdentifiers: productIdentifiers
+        )
+    }
+
+    static func isStoreAvailable(
+        isStoreKitEnabled: Bool?,
+        appStoreId: String?,
+        productIdentifiers: [String]
+    ) -> Bool {
+        guard isStoreKitEnabled != false else { return false }
+        return appStoreId?.isEmpty == false || !productIdentifiers.isEmpty
+    }
+
     static var productIdentifiers: [String] {
         let infoIdentifiers = identifiers(in: Bundle.main.object(forInfoDictionaryKey: "Store") as? [String: Any])
         if !infoIdentifiers.isEmpty {

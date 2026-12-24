@@ -44,9 +44,9 @@ public struct StoreInstructionsView: View {
                         StoreInstructionsErrorView(
                             error: error,
                             isRetrying: viewModel.isRefetching,
-                            retryAction: {
+                            retryAction: viewModel.isStoreAvailable ? {
                                 await viewModel.fetchData()
-                            },
+                            } : nil,
                             continueAction: {
                                 dismiss()
                             }

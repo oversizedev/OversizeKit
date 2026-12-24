@@ -6,6 +6,7 @@
 import FactoryKit
 import Foundation
 import OversizeCore
+import OversizeKit
 import OversizeNetwork
 import OversizeServices
 import OversizeStoreService
@@ -28,6 +29,7 @@ public final class NoticeListViewModel: ObservableObject {
     public var subscriptionName: String = ""
     public var salePercent: Decimal = 0
     private var hasFirstDayOffer = false
+    private var hasOfferProducts = false
 
     public init() {
         Task {
@@ -41,22 +43,24 @@ public final class NoticeListViewModel: ObservableObject {
     }
 
     private func fetchStoreKitProudcts() async {
-        guard let appStoreID = Info.App.appStoreId else {
-            return
-        }
-        let inAppPurchases = await networkService.fetchInAppPurchases(appId: appStoreID)
+        hasFirstDayOffer = false
+        hasOfferProducts = false
+        guard StoreConfiguration.isStoreAvailable else { return }
+        let result = await StoreProductsLoader(
+            storeKitService: storeKitService,
+            networkService: networkService
+        ).load()
+        guard case let .success(products) = result else { return }
+        hasOfferProducts = products.hasOffer
 
-        let result = await storeKitService.requestProducts(productIds: inAppPurchases.successResult?.productIds ?? [])
-        switch result {
-        case let .success(products):
-            if let product = products.autoRenewable.first(where: { $0.isOffer }), let offer = product.subscription?.introductoryOffer {
-                trialDaysPeriodText = storeKitService.daysLabel(offer.period.value, unit: offer.period.unit)
-                salePercent = storeKitService.salePercent(product: product, products: products)
+        if let product = products.autoRenewable.first(where: { $0.isOffer }), let offer = product.subscription?.introductoryOffer {
+            trialDaysPeriodText = storeKitService.daysLabel(offer.period.value, unit: offer.period.unit)
+            salePercent = storeKitService.salePercent(product: product, products: products)
+            if let appStoreID = Info.App.appStoreId {
+                let inAppPurchases = await networkService.fetchInAppPurchases(appId: appStoreID)
                 subscriptionName = inAppPurchases.successResult?.banner.badge ?? ""
-                hasFirstDayOffer = true
             }
-        case .failure:
-            break
+            hasFirstDayOffer = true
         }
     }
 
@@ -68,10 +72,12 @@ public final class NoticeListViewModel: ObservableObject {
             let isFirstDayAfterRun = Date().hours(from: appStateService.firstRunDate) < 24
             if isFirstDayAfterRun, hasFirstDayOffer {
                 noticeType = .firstDay
-            } else if let offer = offers.first(where: { $0.id != lastClosedSpecialOffer && checkDateInSelectedPeriod(startDate: $0.startDate, endDate: $0.endDate) }) {
+            } else if hasOfferProducts, let offer = offers.first(where: { $0.id != lastClosedSpecialOffer && checkDateInSelectedPeriod(startDate: $0.startDate, endDate: $0.endDate) }) {
                 noticeType = .offer(offer)
             } else if isShowReviewBanner {
                 noticeType = .rate
+            } else {
+                noticeType = nil
             }
         case .failure:
             break

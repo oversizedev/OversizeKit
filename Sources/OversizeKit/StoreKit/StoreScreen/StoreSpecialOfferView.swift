@@ -64,10 +64,11 @@ public struct StoreSpecialOfferView: View {
                     #endif
 
                 #if os(iOS)
-                StorePaymentButtonBar(showDescription: false)
-                    .environmentObject(viewModel)
-                    .padding(.horizontal, .small)
-
+                if viewModel.state.isResult {
+                    StorePaymentButtonBar(showDescription: false)
+                        .environmentObject(viewModel)
+                        .padding(.horizontal, .small)
+                }
                 #endif
             }
         }
@@ -107,7 +108,16 @@ public struct StoreSpecialOfferView: View {
                     effectsView
                 }
         case let .error(error):
-            ErrorView(error: error)
+            StoreInstructionsErrorView(
+                error: error,
+                isRetrying: viewModel.isRefetching,
+                retryAction: viewModel.isStoreAvailable ? {
+                    await viewModel.fetchData()
+                } : nil,
+                continueAction: {
+                    closeOffer()
+                }
+            )
         }
     }
 
@@ -116,8 +126,7 @@ public struct StoreSpecialOfferView: View {
         #if !os(macOS) && !os(watchOS)
         ToolbarItemGroup(placement: .cancellationAction) {
             Button {
-                lastClosedSpecialOffer = event.id
-                closeScreen()
+                closeOffer()
             } label: {
                 Image.Base.close.icon()
             }
@@ -136,8 +145,7 @@ public struct StoreSpecialOfferView: View {
         #elseif os(watchOS)
         ToolbarItem(placement: .cancellationAction) {
             Button {
-                lastClosedSpecialOffer = event.id
-                closeScreen()
+                closeOffer()
             } label: {
                 Image.Base.close.icon()
             }
@@ -145,18 +153,19 @@ public struct StoreSpecialOfferView: View {
         #else
         ToolbarItem(placement: .cancellationAction) {
             Button("Close") {
-                lastClosedSpecialOffer = event.id
-                closeScreen()
+                closeOffer()
             }
             .keyboardShortcut(.cancelAction)
             .controlSize(.large)
         }
 
-        ToolbarItem(placement: .primaryAction) {
-            StorePaymentToolbarButton()
-                .keyboardShortcut(.defaultAction)
-                .controlSize(.large)
-                .environmentObject(viewModel)
+        if viewModel.state.isResult {
+            ToolbarItem(placement: .primaryAction) {
+                StorePaymentToolbarButton()
+                    .keyboardShortcut(.defaultAction)
+                    .controlSize(.large)
+                    .environmentObject(viewModel)
+            }
         }
         #endif
     }
@@ -174,6 +183,15 @@ public struct StoreSpecialOfferView: View {
     func handleOffset(_ scrollOffset: CGPoint, visibleHeaderRatio _: CGFloat) {
         offset = -scrollOffset.y
         // visibleRatio = visibleHeaderRatio
+    }
+
+    private func closeOffer() {
+        if case .error = viewModel.state {
+            closeScreen()
+            return
+        }
+        lastClosedSpecialOffer = event.id
+        closeScreen()
     }
 
     private func closeScreen() {
