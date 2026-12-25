@@ -21,6 +21,7 @@ public final class LauncherViewModel: ObservableObject {
     @Injected(\.settingsService) var settingsService: SettingsServiceProtocol
     @Injected(\.appStoreReviewService) var reviewService: AppStoreReviewService
     @Injected(\.storeKitService) private var storeKitService: StoreKitService
+    @Injected(\.storeProductsService) private var storeProductsService: StoreProductsService
     @Injected(\.networkService) var networkService
 
     @AppStorage("AppState.PremiumState") var isPremium: Bool = false
@@ -260,15 +261,8 @@ public extension LauncherViewModel {
         }
     }
 
-    private func loadProducts() async -> Result<StoreKitProducts, Error> {
-        await StoreProductsLoader(
-            storeKitService: storeKitService,
-            networkService: networkService
-        ).load()
-    }
-
     private func showPayWallIfProductsLoaded() async {
-        switch await loadProducts() {
+        switch await storeProductsService.fetchProducts() {
         case .success:
             guard contentType == .content, !isPremium, activeFullScreenSheet == nil else { return }
             setPayWall()
@@ -278,7 +272,7 @@ public extension LauncherViewModel {
     }
 
     private func isOfferProductLoaded() async -> Bool {
-        switch await loadProducts() {
+        switch await storeProductsService.fetchProducts() {
         case let .success(products):
             if !products.hasOffer {
                 Log.warning("Offer not shown: no offer products")

@@ -17,6 +17,7 @@ import SwiftUI
 public class StoreViewModel: ObservableObject {
     @Injected(\.storeKitService) var storeKitService: StoreKitService
     @Injected(\.networkService) var networkService: NetworkService
+    @Injected(\.storeProductsService) private var storeProductsService: StoreProductsService
     #if !os(tvOS)
     @Injected(\.localNotificationService) var localNotificationService: LocalNotificationServiceProtocol
     #endif
@@ -382,10 +383,7 @@ extension StoreViewModel {
 
         state = .loading
 
-        let products = await StoreProductsLoader(
-            storeKitService: storeKitService,
-            networkService: networkService
-        ).load()
+        let products = await storeProductsService.fetchProducts()
 
         switch products {
         case let .success(preProducts):

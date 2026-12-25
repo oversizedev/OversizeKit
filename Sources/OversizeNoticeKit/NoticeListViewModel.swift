@@ -18,6 +18,7 @@ public final class NoticeListViewModel: ObservableObject {
     @Injected(\.appStoreReviewService) var reviewService
     @Injected(\.networkService) var networkService
     @Injected(\.storeKitService) var storeKitService: StoreKitService
+    @Injected(\.storeProductsService) private var storeProductsService: StoreProductsService
     @Injected(\.appStateService) var appStateService: AppStateService
 
     @AppStorage("AppState.LastClosedSpecialOfferBanner") var lastClosedSpecialOffer: Int = .init()
@@ -46,10 +47,7 @@ public final class NoticeListViewModel: ObservableObject {
         hasFirstDayOffer = false
         hasOfferProducts = false
         guard StoreConfiguration.isStoreAvailable else { return }
-        let result = await StoreProductsLoader(
-            storeKitService: storeKitService,
-            networkService: networkService
-        ).load()
+        let result = await storeProductsService.fetchProducts()
         guard case let .success(products) = result else { return }
         hasOfferProducts = products.hasOffer
 

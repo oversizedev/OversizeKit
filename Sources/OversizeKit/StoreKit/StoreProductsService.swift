@@ -1,26 +1,23 @@
 //
 // Copyright © 2026 Alexander Romanov
-// StoreProductsLoader.swift, created on 25.12.2026
+// StoreProductsService.swift, created on 25.12.2026
 //
 
+import FactoryKit
 import OversizeCore
 import OversizeNetwork
 import OversizeServices
 import OversizeStoreService
 import StoreKit
 
-@MainActor
-package struct StoreProductsLoader {
-    private let storeKitService: StoreKitService
-    private let networkService: NetworkService
+package actor StoreProductsService {
+    @LazyInjected(\.storeKitService) private var storeKitService: StoreKitService
+    @LazyInjected(\.networkService) private var networkService: NetworkService
 
-    package init(storeKitService: StoreKitService, networkService: NetworkService) {
-        self.storeKitService = storeKitService
-        self.networkService = networkService
-    }
+    package init() {}
 
-    package func load() async -> Result<StoreKitProducts, Error> {
-        guard StoreConfiguration.isStoreAvailable else {
+    package func fetchProducts() async -> Result<StoreKitProducts, Error> {
+        guard await StoreConfiguration.isStoreAvailable else {
             return .failure(StoreConfiguration.storeUnavailableError)
         }
 
@@ -45,7 +42,7 @@ package struct StoreProductsLoader {
     static func productIdentifiers(
         configured: [String],
         appStoreId: String?,
-        fetch: (String) async -> Result<[String], Error>
+        fetch: @Sendable (String) async -> Result<[String], Error>
     ) async -> Result<[String], Error> {
         if !configured.isEmpty {
             return .success(configured)

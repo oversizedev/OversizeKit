@@ -25,7 +25,7 @@ struct StoreAvailabilityTests {
 
     @Test("Configured identifiers are used without a request")
     func configuredIdentifiersComeFirst() async throws {
-        let result = await StoreProductsLoader.productIdentifiers(configured: ["local"], appStoreId: "1") { _ in
+        let result = await StoreProductsService.productIdentifiers(configured: ["local"], appStoreId: "1") { _ in
             Issue.record("Unexpected request")
             return .success(["remote"])
         }
@@ -34,7 +34,7 @@ struct StoreAvailabilityTests {
 
     @Test("Identifiers are requested when none are configured")
     func identifiersFallBackToServer() async throws {
-        let result = await StoreProductsLoader.productIdentifiers(configured: [], appStoreId: "1") { _ in
+        let result = await StoreProductsService.productIdentifiers(configured: [], appStoreId: "1") { _ in
             .success(["remote"])
         }
         #expect(try result.get() == ["remote"])
@@ -42,7 +42,7 @@ struct StoreAvailabilityTests {
 
     @Test("Missing App Store ID fails without a request")
     func missingAppStoreIdFails() async {
-        let result = await StoreProductsLoader.productIdentifiers(configured: [], appStoreId: nil) { _ in
+        let result = await StoreProductsService.productIdentifiers(configured: [], appStoreId: nil) { _ in
             Issue.record("Unexpected request")
             return .success(["remote"])
         }
@@ -51,10 +51,10 @@ struct StoreAvailabilityTests {
 
     @Test("Empty server response and request errors are failures")
     func emptyAndFailedResponses() async {
-        let empty = await StoreProductsLoader.productIdentifiers(configured: [], appStoreId: "1") { _ in .success([]) }
+        let empty = await StoreProductsService.productIdentifiers(configured: [], appStoreId: "1") { _ in .success([]) }
         #expect(throws: CustomError.self) { try empty.get() }
 
-        let failed = await StoreProductsLoader.productIdentifiers(configured: [], appStoreId: "1") { _ in
+        let failed = await StoreProductsService.productIdentifiers(configured: [], appStoreId: "1") { _ in
             .failure(NetworkError.noConnection)
         }
         #expect(throws: NetworkError.self) { try failed.get() }
