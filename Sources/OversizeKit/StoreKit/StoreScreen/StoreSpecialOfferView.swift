@@ -244,18 +244,20 @@ public struct StoreSpecialOfferView: View {
                     }
                     titleTexts
 
-                    Button {
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                            withAnimation {
-                                value.scrollTo(10, anchor: .top)
+                    if viewModel.isFeaturesAvailable {
+                        Button {
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                                withAnimation {
+                                    value.scrollTo(10, anchor: .top)
+                                }
                             }
+                        } label: {
+                            Text("What gives a subscription?")
                         }
-                    } label: {
-                        Text("What gives a subscription?")
+                        .buttonStyle(.quaternary)
+                        .accent(true)
+                        .padding(.bottom, contentHeight > 300 ? .small : .zero)
                     }
-                    .buttonStyle(.quaternary)
-                    .accent(true)
-                    .padding(.bottom, contentHeight > 300 ? .small : .zero)
 
                     Spacer()
                 }
@@ -270,19 +272,21 @@ public struct StoreSpecialOfferView: View {
                         .padding(.bottom, .small)
                 }
 
-                VStack(spacing: .zero) {
-                    Text("Additional features in\nthe subscription")
-                        .title()
-                        .onBackgroundPrimary()
-                        .multilineTextAlignment(.center)
-                        .fixedSize()
-                        .padding(.top, .large)
+                if viewModel.isFeaturesAvailable {
+                    VStack(spacing: .zero) {
+                        Text("Additional features in\nthe subscription")
+                            .title()
+                            .onBackgroundPrimary()
+                            .multilineTextAlignment(.center)
+                            .fixedSize()
+                            .padding(.top, .large)
 
-                    StoreFeaturesLargeView()
+                        StoreFeaturesLargeView()
+                    }
+                    .paddingContent()
+                    .environmentObject(viewModel)
+                    .id(10)
                 }
-                .paddingContent()
-                .environmentObject(viewModel)
-                .id(10)
 
                 SubscriptionPrivacyView(
                     subscriptionsName: viewModel.productsState.result?.banner.badge ?? "",

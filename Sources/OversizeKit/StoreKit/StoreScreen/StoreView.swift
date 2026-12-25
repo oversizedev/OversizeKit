@@ -144,8 +144,10 @@ public struct StoreView: View {
                 }
             }
 
-            StoreFeaturesView()
-                .environmentObject(viewModel)
+            if viewModel.isFeaturesAvailable {
+                StoreFeaturesView()
+                    .environmentObject(viewModel)
+            }
         }
     }
 
@@ -157,8 +159,10 @@ public struct StoreView: View {
                 productsCollum(data: data)
             }
 
-            StoreFeaturesView()
-                .environmentObject(viewModel)
+            if viewModel.isFeaturesAvailable {
+                StoreFeaturesView()
+                    .environmentObject(viewModel)
+            }
 
             #if os(iOS)
             if viewModel.isPremium {

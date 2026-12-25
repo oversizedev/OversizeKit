@@ -42,6 +42,10 @@ public class StoreViewModel: ObservableObject {
         StoreConfiguration.isStoreAvailable
     }
 
+    var isFeaturesAvailable: Bool {
+        Info.App.appStoreId != nil
+    }
+
     var availableSubscriptions: [Product] {
         guard case let .result(products) = state else { return [] }
         let isCancelled: Bool = if let statusInfo = status,
@@ -207,10 +211,7 @@ extension StoreViewModel {
 
 extension StoreViewModel {
     public func fetchFeatures() async {
-        guard let appStoreID = Info.App.appStoreId else {
-            featuresState = .error(NetworkError.unknown(nil))
-            return
-        }
+        guard let appStoreID = Info.App.appStoreId else { return }
 
         let resultFeatures = await networkService.fetchPremiumFeatures(appId: appStoreID)
         let resultProducts = await networkService.fetchInAppPurchases(appId: appStoreID)
