@@ -17,6 +17,7 @@ import SwiftUI
 public class StoreViewModel: ObservableObject {
     @Injected(\.storeKitService) var storeKitService: StoreKitService
     @Injected(\.networkService) var networkService: NetworkService
+    @Injected(\.storeProductsService) private var storeProductsService: StoreProductsService
     #if !os(tvOS)
     @Injected(\.localNotificationService) var localNotificationService: LocalNotificationServiceProtocol
     #endif
@@ -36,6 +37,14 @@ public class StoreViewModel: ObservableObject {
     @AppStorage("AppState.PremiumState") var isPremium: Bool = false
     @AppStorage("AppState.PremiumActivated") var isPremiumActivated: Bool = false
     @AppStorage("AppState.PremiumRenewalState") var currentSubscriptionStatus: RenewalState = .revoked
+
+    var isStoreAvailable: Bool {
+        StoreConfiguration.isStoreAvailable
+    }
+
+    var isFeaturesAvailable: Bool {
+        Info.App.appStoreId != nil
+    }
 
     var availableSubscriptions: [Product] {
         guard case let .result(products) = state else { return [] }
@@ -202,10 +211,7 @@ extension StoreViewModel {
 
 extension StoreViewModel {
     public func fetchFeatures() async {
-        guard let appStoreID = Info.App.appStoreId else {
-            featuresState = .error(NetworkError.unknown(nil))
-            return
-        }
+        guard let appStoreID = Info.App.appStoreId else { return }
 
         let resultFeatures = await networkService.fetchPremiumFeatures(appId: appStoreID)
         let resultProducts = await networkService.fetchInAppPurchases(appId: appStoreID)
@@ -367,37 +373,24 @@ extension StoreViewModel {
         isRefetching = true
         defer { isRefetching = false }
 
+        guard isStoreAvailable else {
+            state = .error(StoreConfiguration.storeUnavailableError)
+            return
+        }
+
         Task {
             await fetchFeatures()
         }
 
         state = .loading
 
-        var productIds = StoreConfiguration.productIdentifiers
-
-        if productIds.isEmpty, let appStoreID = Info.App.appStoreId {
-            productIds = await networkService.fetchAppStoreProductIds(appId: appStoreID).successResult ?? []
-        }
-
-        guard !productIds.isEmpty else {
-            state = .error(NetworkError.unknown(nil))
-            Log.error("No product identifiers from the network and no ProductIdentifiers in AppConfig.plist")
-            return
-        }
-
-        let products = await storeKitService.requestProducts(productIds: productIds)
+        let products = await storeProductsService.fetchProducts()
 
         switch products {
         case let .success(preProducts):
             let result = await storeKitService.updateCustomerProductStatus(products: preProducts)
             switch result {
             case let .success(finalProducts):
-                if finalProducts.autoRenewable.isEmpty, finalProducts.nonConsumable.isEmpty {
-                    state = .error(CustomError(title: "No products available"))
-                    Log.error("StoreKit returned an empty product catalog")
-                    return
-                }
-
                 if let yarlyProduct = finalProducts.autoRenewable.first(where: { $0.subscription?.subscriptionPeriod.unit == .year && $0.isOffer == specialOfferMode }) {
                     selectedProduct = yarlyProduct
                 } else {
@@ -434,6 +427,7 @@ extension StoreViewModel {
 
         case let .failure(error):
             state = .error(error)
+            Log.error("Store products not loaded", error: error)
         }
     }
 }

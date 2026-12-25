@@ -48,13 +48,11 @@ public struct SettingsView<AppSection: View, HeadSection: View>: View {
 extension SettingsView {
     private var iOSSettings: some View {
         VStack(alignment: .center, spacing: 0) {
-            if let storeKit = FeatureFlags.app.storeKit {
-                if storeKit {
-                    SectionView {
-                        PremiumBannerRow()
-                    }
-                    .surfaceContentMargins(.zero)
+            if FeatureFlags.app.storeKit == true, StoreConfiguration.isStoreAvailable {
+                SectionView {
+                    PremiumBannerRow()
                 }
+                .surfaceContentMargins(.zero)
             }
             Group {
                 app
@@ -231,7 +229,7 @@ extension SettingsView {
                 .navigatable()
                 .buttonStyle(.row)
 
-                if Info.App.version?.isFirstVersion == false {
+                if Info.App.appStoreId != nil, Info.App.version?.isFirstVersion == false {
                     Row("What's New") {
                         navigator.navigate(to: SettingsDestinations.appUpdates)
                     } leading: {
@@ -401,13 +399,11 @@ extension SettingsView {
     @available(macOS 13.0, *)
     private var macSettings: some View {
         VStack(alignment: .center, spacing: 0) {
-            if let storeKit = FeatureFlags.app.storeKit {
-                if storeKit {
-                    SectionView {
-                        PremiumBannerRow()
-                    }
-                    .surfaceContentMargins(.zero)
+            if FeatureFlags.app.storeKit == true, StoreConfiguration.isStoreAvailable {
+                SectionView {
+                    PremiumBannerRow()
                 }
+                .surfaceContentMargins(.zero)
             }
 
             macGeneral

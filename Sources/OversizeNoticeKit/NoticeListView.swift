@@ -85,7 +85,9 @@ public struct NoticeListView: View {
     private var firstDayOfferView: some View {
         NoticeView(
             "Get \(viewModel.salePercent)% Off",
-            subtitle: "On your first year of \(viewModel.subscriptionName)"
+            subtitle: viewModel.subscriptionName.isEmpty
+                ? "On your first year"
+                : "On your first year of \(viewModel.subscriptionName)"
         ) {
             Button {
                 sheet = .premiumInstructions(specialOfferMode: true)

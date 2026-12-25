@@ -64,10 +64,11 @@ public struct StoreSpecialOfferView: View {
                     #endif
 
                 #if os(iOS)
-                StorePaymentButtonBar(showDescription: false)
-                    .environmentObject(viewModel)
-                    .padding(.horizontal, .small)
-
+                if viewModel.state.isResult {
+                    StorePaymentButtonBar(showDescription: false)
+                        .environmentObject(viewModel)
+                        .padding(.horizontal, .small)
+                }
                 #endif
             }
         }
@@ -107,7 +108,16 @@ public struct StoreSpecialOfferView: View {
                     effectsView
                 }
         case let .error(error):
-            ErrorView(error: error)
+            StoreInstructionsErrorView(
+                error: error,
+                isRetrying: viewModel.isRefetching,
+                retryAction: viewModel.isStoreAvailable ? {
+                    await viewModel.fetchData()
+                } : nil,
+                continueAction: {
+                    closeOffer()
+                }
+            )
         }
     }
 
@@ -116,8 +126,7 @@ public struct StoreSpecialOfferView: View {
         #if !os(macOS) && !os(watchOS)
         ToolbarItemGroup(placement: .cancellationAction) {
             Button {
-                lastClosedSpecialOffer = event.id
-                closeScreen()
+                closeOffer()
             } label: {
                 Image.Base.close.icon()
             }
@@ -136,8 +145,7 @@ public struct StoreSpecialOfferView: View {
         #elseif os(watchOS)
         ToolbarItem(placement: .cancellationAction) {
             Button {
-                lastClosedSpecialOffer = event.id
-                closeScreen()
+                closeOffer()
             } label: {
                 Image.Base.close.icon()
             }
@@ -145,18 +153,19 @@ public struct StoreSpecialOfferView: View {
         #else
         ToolbarItem(placement: .cancellationAction) {
             Button("Close") {
-                lastClosedSpecialOffer = event.id
-                closeScreen()
+                closeOffer()
             }
             .keyboardShortcut(.cancelAction)
             .controlSize(.large)
         }
 
-        ToolbarItem(placement: .primaryAction) {
-            StorePaymentToolbarButton()
-                .keyboardShortcut(.defaultAction)
-                .controlSize(.large)
-                .environmentObject(viewModel)
+        if viewModel.state.isResult {
+            ToolbarItem(placement: .primaryAction) {
+                StorePaymentToolbarButton()
+                    .keyboardShortcut(.defaultAction)
+                    .controlSize(.large)
+                    .environmentObject(viewModel)
+            }
         }
         #endif
     }
@@ -174,6 +183,15 @@ public struct StoreSpecialOfferView: View {
     func handleOffset(_ scrollOffset: CGPoint, visibleHeaderRatio _: CGFloat) {
         offset = -scrollOffset.y
         // visibleRatio = visibleHeaderRatio
+    }
+
+    private func closeOffer() {
+        if case .error = viewModel.state {
+            closeScreen()
+            return
+        }
+        lastClosedSpecialOffer = event.id
+        closeScreen()
     }
 
     private func closeScreen() {
@@ -226,18 +244,20 @@ public struct StoreSpecialOfferView: View {
                     }
                     titleTexts
 
-                    Button {
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-                            withAnimation {
-                                value.scrollTo(10, anchor: .top)
+                    if viewModel.isFeaturesAvailable {
+                        Button {
+                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                                withAnimation {
+                                    value.scrollTo(10, anchor: .top)
+                                }
                             }
+                        } label: {
+                            Text("What gives a subscription?")
                         }
-                    } label: {
-                        Text("What gives a subscription?")
+                        .buttonStyle(.quaternary)
+                        .accent(true)
+                        .padding(.bottom, contentHeight > 300 ? .small : .zero)
                     }
-                    .buttonStyle(.quaternary)
-                    .accent(true)
-                    .padding(.bottom, contentHeight > 300 ? .small : .zero)
 
                     Spacer()
                 }
@@ -252,19 +272,21 @@ public struct StoreSpecialOfferView: View {
                         .padding(.bottom, .small)
                 }
 
-                VStack(spacing: .zero) {
-                    Text("Additional features in\nthe subscription")
-                        .title()
-                        .onBackgroundPrimary()
-                        .multilineTextAlignment(.center)
-                        .fixedSize()
-                        .padding(.top, .large)
+                if viewModel.isFeaturesAvailable {
+                    VStack(spacing: .zero) {
+                        Text("Additional features in\nthe subscription")
+                            .title()
+                            .onBackgroundPrimary()
+                            .multilineTextAlignment(.center)
+                            .fixedSize()
+                            .padding(.top, .large)
 
-                    StoreFeaturesLargeView()
+                        StoreFeaturesLargeView()
+                    }
+                    .paddingContent()
+                    .environmentObject(viewModel)
+                    .id(10)
                 }
-                .paddingContent()
-                .environmentObject(viewModel)
-                .id(10)
 
                 SubscriptionPrivacyView(
                     subscriptionsName: viewModel.productsState.result?.banner.badge ?? "",

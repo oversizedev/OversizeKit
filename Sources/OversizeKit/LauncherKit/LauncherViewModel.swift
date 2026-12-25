@@ -21,6 +21,7 @@ public final class LauncherViewModel: ObservableObject {
     @Injected(\.settingsService) var settingsService: SettingsServiceProtocol
     @Injected(\.appStoreReviewService) var reviewService: AppStoreReviewService
     @Injected(\.storeKitService) private var storeKitService: StoreKitService
+    @Injected(\.storeProductsService) private var storeProductsService: StoreProductsService
     @Injected(\.networkService) var networkService
 
     @AppStorage("AppState.PremiumState") var isPremium: Bool = false
@@ -145,6 +146,7 @@ public extension LauncherViewModel {
     }
 
     func checkAppRate() async {
+        guard Info.App.appStoreId != nil else { return }
         if await reviewService.isShowReviewSheet, activeFullScreenSheet == nil {
             activeFullScreenSheet = .rate
             Log.notice("App rate shown")
@@ -160,7 +162,7 @@ public extension LauncherViewModel {
     }
 
     func checkSpecialOffer() async {
-        if !isPremium, activeFullScreenSheet == nil {
+        if StoreConfiguration.isStoreAvailable, !isPremium, activeFullScreenSheet == nil {
             await fetchAndSetSpecialOffer()
         }
     }
@@ -220,14 +222,18 @@ public extension LauncherViewModel {
             return
         }
         contentType = .content
-        if !isPremium {
-            setPayWall()
+        if StoreConfiguration.isStoreAvailable, !isPremium {
+            Task { await showPayWallIfProductsLoaded() }
         }
     }
 
     func checkPremium() async {
+        guard StoreConfiguration.isStoreAvailable else {
+            Log.warning("Store is not configured, purchases are disabled")
+            return
+        }
         guard let appStoreID = Info.App.appStoreId else {
-            Log.critical("Not found App Store ID in AppConfig.plist")
+            Log.warning("Not found App Store ID, premium status is not checked")
             return
         }
         let productIdsResult = await networkService.fetchAppStoreProductIds(appId: appStoreID)
@@ -255,17 +261,42 @@ public extension LauncherViewModel {
         }
     }
 
+    private func showPayWallIfProductsLoaded() async {
+        switch await storeProductsService.fetchProducts() {
+        case .success:
+            guard contentType == .content, !isPremium, activeFullScreenSheet == nil else { return }
+            setPayWall()
+        case let .failure(error):
+            Log.error("Paywall not shown: products not loaded", error: error)
+        }
+    }
+
+    private func isOfferProductLoaded() async -> Bool {
+        switch await storeProductsService.fetchProducts() {
+        case let .success(products):
+            if !products.hasOffer {
+                Log.warning("Offer not shown: no offer products")
+            }
+            return products.hasOffer
+        case let .failure(error):
+            Log.error("Offer not shown: products not loaded", error: error)
+            return false
+        }
+    }
+
     func fetchAndSetSpecialOffer() async {
         let result = await networkService.fetchSpecialOffers()
         switch result {
         case let .success(offers):
             Log.info("Offers loaded")
-            if let offer = offers.first(where: { checkDateInSelectedPeriod(startDate: $0.startDate, endDate: $0.endDate) }) {
-                if offer.id != lastClosedSpecialOffer, activeFullScreenSheet == nil {
-                    activeFullScreenSheet = .specialOffer(event: offer)
-                    Log.notice("Offer shown")
-                }
-            }
+            guard let offer = offers.first(where: { checkDateInSelectedPeriod(startDate: $0.startDate, endDate: $0.endDate) }),
+                  offer.id != lastClosedSpecialOffer,
+                  await isOfferProductLoaded(),
+                  !isPremium,
+                  activeFullScreenSheet == nil
+            else { return }
+            activeFullScreenSheet = .specialOffer(event: offer)
+            Log.notice("Offer shown")
         case let .failure(error):
             Log.error("Loading special offers failed", error: error)
         }
