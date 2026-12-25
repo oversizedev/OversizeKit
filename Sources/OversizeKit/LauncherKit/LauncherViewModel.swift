@@ -222,7 +222,7 @@ public extension LauncherViewModel {
         }
         contentType = .content
         if StoreConfiguration.isStoreAvailable, !isPremium {
-            setPayWall()
+            Task { await showPayWallIfProductsLoaded() }
         }
     }
 
@@ -260,12 +260,25 @@ public extension LauncherViewModel {
         }
     }
 
-    private func isOfferProductLoaded() async -> Bool {
-        let result = await StoreProductsLoader(
+    private func loadProducts() async -> Result<StoreKitProducts, Error> {
+        await StoreProductsLoader(
             storeKitService: storeKitService,
             networkService: networkService
         ).load()
-        switch result {
+    }
+
+    private func showPayWallIfProductsLoaded() async {
+        switch await loadProducts() {
+        case .success:
+            guard contentType == .content, !isPremium, activeFullScreenSheet == nil else { return }
+            setPayWall()
+        case let .failure(error):
+            Log.error("Paywall not shown: products not loaded", error: error)
+        }
+    }
+
+    private func isOfferProductLoaded() async -> Bool {
+        switch await loadProducts() {
         case let .success(products):
             if !products.hasOffer {
                 Log.warning("Offer not shown: no offer products")
