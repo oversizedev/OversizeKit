@@ -8,6 +8,7 @@ import OversizeLocalizable
 import OversizeNavigation
 import OversizeResources
 import OversizeServices
+import OversizeStoreService
 import OversizeUI
 import SwiftUI
 
