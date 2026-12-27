@@ -263,8 +263,8 @@ public extension LauncherViewModel {
 
     private func showPayWallIfProductsLoaded() async {
         switch await storeProductsService.fetchProducts() {
-        case .success:
-            guard contentType == .content, !isPremium, activeFullScreenSheet == nil else { return }
+        case let .success(products):
+            guard products.hasPremiumProducts, contentType == .content, !isPremium, activeFullScreenSheet == nil else { return }
             setPayWall()
         case let .failure(error):
             Log.error("Paywall not shown: products not loaded", error: error)

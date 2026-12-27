@@ -387,6 +387,8 @@ extension StoreViewModel {
         let products = await storeProductsService.fetchProducts()
 
         switch products {
+        case let .success(preProducts) where !preProducts.hasPremiumProducts:
+            state = .error(StoreConfiguration.noProductsError)
         case let .success(preProducts):
             let result = await storeKitService.updateCustomerProductStatus(products: preProducts)
             switch result {
