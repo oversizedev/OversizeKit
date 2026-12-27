@@ -3,7 +3,6 @@
 // SubscriptionPrivacyView.swift
 //
 
-import OversizeComponents
 import OversizeServices
 import OversizeStoreService
 import OversizeUI
@@ -51,12 +50,12 @@ struct SubscriptionPrivacyView: View {
                         .sheet(isPresented: $isShowPrivacy) {
                             #if os(macOS)
                             VStack {
-                                WebView(url: privacyUrl)
+                                WebPageView(url: privacyUrl)
                                     .frame(width: 500, height: 600)
                             }
                             .frame(width: 500, height: 600, alignment: .center)
                             #else
-                            WebView(url: privacyUrl)
+                            WebPageView(url: privacyUrl)
 
                             #endif
                         }
@@ -76,12 +75,12 @@ struct SubscriptionPrivacyView: View {
                         .sheet(isPresented: $isShowTerms) {
                             #if os(macOS)
                             VStack {
-                                WebView(url: termsOfUde)
+                                WebPageView(url: termsOfUde)
                                     .frame(width: 500, height: 600)
                             }
                             .frame(width: 500, height: 600, alignment: .center)
                             #else
-                            WebView(url: termsOfUde)
+                            WebPageView(url: termsOfUde)
 
                             #endif
                         }

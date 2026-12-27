@@ -4,7 +4,6 @@
 //
 
 import NavigatorUI
-import OversizeComponents
 import OversizeCore
 import OversizeLocalizable
 import OversizeNetwork
@@ -202,7 +201,7 @@ public struct StoreSpecialOfferView: View {
 
     var imageSize: CGFloat {
         #if os(macOS)
-        return 160
+        160
         #else
         if contentHeight > 340 {
             200

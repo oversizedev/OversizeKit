@@ -7,7 +7,6 @@
 import MessageUI
 #endif
 import NavigatorUI
-import OversizeComponents
 import OversizeLocalizable
 import OversizeNavigation
 import OversizeResources
@@ -36,7 +35,9 @@ public struct FeedbackView: View {
     }
 
     private var hero: some View {
-        AsyncIllustrationView("heros/dog.png")
+        Illustration.Characters.rate
+            .resizable()
+            .scaledToFit()
             .frame(width: 156, height: 156)
     }
 }

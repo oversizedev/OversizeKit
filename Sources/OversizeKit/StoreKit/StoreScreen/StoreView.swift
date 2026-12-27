@@ -3,7 +3,6 @@
 // StoreView.swift
 //
 
-import OversizeComponents
 import OversizeCore
 import OversizeLocalizable
 import OversizeNavigation

@@ -4,7 +4,6 @@
 //
 
 import NavigatorUI
-import OversizeComponents
 import OversizeNetwork
 import SwiftUI
 
@@ -48,8 +47,8 @@ extension SettingsDestinations: NavigationDestination {
         case let .offer(event: event):
             StoreSpecialOfferView(event: event)
         case let .webView(url: url):
-            #if canImport(WebKit)
-            WebView(url: url)
+            #if os(iOS) || os(macOS)
+            WebPageView(url: url)
             #else
             EmptyView()
             #endif
