@@ -4,7 +4,6 @@
 //
 
 import FactoryKit
-import OversizeComponents
 import OversizeLocalizable
 import OversizeNavigation
 import OversizeResources

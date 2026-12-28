@@ -349,7 +349,7 @@ Seeding the premium flag is enough only while `Info.App.appStoreId` is absent. O
 
 - [Factory](https://github.com/hmlongco/Factory) — dependency injection (`FactoryKit`)
 - [Navigator](https://github.com/hmlongco/Navigator) — navigation (`NavigatorUI`)
-- Oversize ecosystem: `OversizeUI`, `OversizeCore`, `OversizeServices`, `OversizeLocalizable`, `OversizeComponents`, `OversizeResources`, `OversizeNetwork`, `OversizeNavigation`, `OversizeArchitecture`, `OversizeIntelligenceService`
+- Oversize ecosystem: `OversizeUI`, `OversizeCore`, `OversizeServices`, `OversizeLocalizable`, `OversizeResources`, `OversizeNetwork`, `OversizeNavigation`, `OversizeArchitecture`, `OversizeIntelligenceService`
 
 ## Local development
 

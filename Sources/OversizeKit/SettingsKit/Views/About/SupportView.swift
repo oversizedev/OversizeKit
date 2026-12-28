@@ -7,7 +7,6 @@
 import MessageUI
 #endif
 import NavigatorUI
-import OversizeComponents
 import OversizeLocalizable
 import OversizeNavigation
 import OversizeResources
@@ -35,7 +34,9 @@ public struct SupportView: View {
     }
 
     private var hero: some View {
-        AsyncIllustrationView("heros/robot-assistant.png")
+        Illustration.Objects.search
+            .resizable()
+            .scaledToFit()
             .frame(width: 156, height: 156)
     }
 

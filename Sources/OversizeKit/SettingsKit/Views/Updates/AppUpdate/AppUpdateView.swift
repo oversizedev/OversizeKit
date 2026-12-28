@@ -4,7 +4,6 @@
 //
 
 import OversizeArchitecture
-import OversizeComponents
 import OversizeNavigation
 import OversizeNetwork
 import OversizeUI

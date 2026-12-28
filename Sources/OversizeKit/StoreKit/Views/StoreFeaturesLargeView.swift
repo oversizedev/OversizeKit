@@ -3,7 +3,6 @@
 // StoreFeaturesLargeView.swift
 //
 
-import OversizeComponents
 import OversizeCore
 import OversizeNetwork
 import OversizeServices

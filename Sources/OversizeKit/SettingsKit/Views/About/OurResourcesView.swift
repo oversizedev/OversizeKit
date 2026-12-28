@@ -6,7 +6,6 @@
 #if canImport(MessageUI)
 import MessageUI
 #endif
-import OversizeComponents
 import OversizeLocalizable
 import OversizeNavigation
 import OversizeResources

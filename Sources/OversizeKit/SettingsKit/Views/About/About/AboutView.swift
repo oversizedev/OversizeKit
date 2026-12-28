@@ -4,7 +4,6 @@
 //
 
 import NavigatorUI
-import OversizeComponents
 import OversizeCore
 import OversizeLocalizable
 import OversizeNavigation
