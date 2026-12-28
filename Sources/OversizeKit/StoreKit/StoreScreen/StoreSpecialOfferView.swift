@@ -392,6 +392,7 @@ public struct StoreSpecialOfferView: View {
     func textPrepere(_ text: String) -> String {
         text
             .replacingOccurrences(of: "<salePercent>", with: salePercent.toString)
+            .replacingOccurrences(of: "<freeDays> days", with: trialDaysPeriodText)
             .replacingOccurrences(of: "<freeDays>", with: trialDaysPeriodText)
             .replacingOccurrences(of: "<subscriptionName>", with: viewModel.productsState.result?.banner.badge ?? "")
     }
