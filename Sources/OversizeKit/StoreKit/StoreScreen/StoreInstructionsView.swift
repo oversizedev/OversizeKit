@@ -44,9 +44,9 @@ public struct StoreInstructionsView: View {
                         StoreInstructionsErrorView(
                             error: error,
                             isRetrying: viewModel.isRefetching,
-                            retryAction: {
+                            retryAction: viewModel.isStoreAvailable ? {
                                 await viewModel.fetchData()
-                            },
+                            } : nil,
                             continueAction: {
                                 dismiss()
                             }
@@ -182,10 +182,12 @@ public struct StoreInstructionsView: View {
                     .opacity(1 - (offset * 0.01))
             }
 
-            StoreFeaturesLargeView()
-                .paddingContent(.horizontal)
-                .environmentObject(viewModel)
-                .opacity(0 + (offset * 0.01))
+            if viewModel.isFeaturesAvailable {
+                StoreFeaturesLargeView()
+                    .paddingContent(.horizontal)
+                    .environmentObject(viewModel)
+                    .opacity(0 + (offset * 0.01))
+            }
 
             if isShowAllPlans {
                 productsLust(data: data)

@@ -10,24 +10,26 @@ import SwiftUI
 struct StoreInstructionsErrorView: View {
     let error: Error
     let isRetrying: Bool
-    let retryAction: () async -> Void
+    let retryAction: (() async -> Void)?
     let continueAction: () -> Void
 
     var body: some View {
         VStack(spacing: .medium) {
             OversizeUI.ErrorView(error: error)
 
-            Button(L10n.Button.tryAgain) {
-                Task {
-                    await retryAction()
+            if let retryAction {
+                Button(L10n.Button.tryAgain) {
+                    Task {
+                        await retryAction()
+                    }
                 }
+                .buttonStyle(.primary)
+                .loading(isRetrying)
+                .disabled(isRetrying)
+                .accessibilityIdentifier("store.error.tryAgain")
             }
-            .buttonStyle(.primary)
-            .loading(isRetrying)
-            .disabled(isRetrying)
-            .accessibilityIdentifier("store.error.tryAgain")
 
-            Button(L10n.Button.later) {
+            Button(retryAction == nil ? L10n.Button.close : L10n.Button.later) {
                 continueAction()
             }
             .buttonStyle(.quaternary)

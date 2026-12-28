@@ -37,7 +37,16 @@ public struct StoreView: View {
                 case let .result(data):
                     content(data: data)
                 case let .error(error):
-                    ErrorView(error: error)
+                    StoreInstructionsErrorView(
+                        error: error,
+                        isRetrying: viewModel.isRefetching,
+                        retryAction: viewModel.isStoreAvailable ? {
+                            await viewModel.fetchData()
+                        } : nil,
+                        continueAction: {
+                            presentationMode.wrappedValue.dismiss()
+                        }
+                    )
                 }
             }
             .paddingContent(.horizontal)
@@ -62,7 +71,7 @@ public struct StoreView: View {
             }
         }
         .safeAreaInset(edge: .bottom) {
-            if !viewModel.isPremium || isCancelledSubscription {
+            if viewModel.state.isResult, !viewModel.isPremium || isCancelledSubscription {
                 StorePaymentButtonBar()
                     .environmentObject(viewModel)
             }
@@ -135,8 +144,10 @@ public struct StoreView: View {
                 }
             }
 
-            StoreFeaturesView()
-                .environmentObject(viewModel)
+            if viewModel.isFeaturesAvailable {
+                StoreFeaturesView()
+                    .environmentObject(viewModel)
+            }
         }
     }
 
@@ -148,8 +159,10 @@ public struct StoreView: View {
                 productsCollum(data: data)
             }
 
-            StoreFeaturesView()
-                .environmentObject(viewModel)
+            if viewModel.isFeaturesAvailable {
+                StoreFeaturesView()
+                    .environmentObject(viewModel)
+            }
 
             #if os(iOS)
             if viewModel.isPremium {
