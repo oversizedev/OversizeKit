@@ -17,45 +17,41 @@ public struct DebugMenuView: View {
     public init() {}
 
     public var body: some View {
-        NavigationLayoutView("Debug") {
+        NavigationLayout("Debug") {
             contentView
-        } background: {
-            Color.backgroundSecondary
         }
+        .listLayoutStyle(.insetGrouped)
         .toolbarTitleDisplayMode(.inline)
     }
 
+    @ViewBuilder
     var contentView: some View {
-        LeadingVStack {
-            SectionView("API Server") {
-                Picker("Server", selection: $viewModel.selectedServer) {
-                    ForEach(APIServer.allCases) { server in
-                        Text(server.title).tag(server)
-                    }
-                }
-                #if !os(watchOS)
-                .pickerStyle(.segmented)
-                #endif
-                .padding(.horizontal, .medium)
-                .padding(.vertical, .small)
-                .onChange(of: viewModel.selectedServer) { _, new in
-                    viewModel.onChangeAPIServer(new)
+        Section("API Server") {
+            Picker("Server", selection: $viewModel.selectedServer) {
+                ForEach(APIServer.allCases) { server in
+                    Text(server.title).tag(server)
                 }
             }
-            .sectionContentCompactRowMargins()
-
-            SectionView {
-                Row(
-                    "Rest onboarding",
-                    action: viewModel.onTapRestOnboarding
-                )
-
-                Row(
-                    "Rest app run count",
-                    action: viewModel.onTapRestAppRunCount
-                )
+            #if !os(watchOS)
+            .pickerStyle(.segmented)
+            #endif
+            .padding(.horizontal, .medium)
+            .padding(.vertical, .small)
+            .onChange(of: viewModel.selectedServer) { _, new in
+                viewModel.onChangeAPIServer(new)
             }
-            .sectionContentCompactRowMargins()
+        }
+
+        Section {
+            Row(
+                "Rest onboarding",
+                action: viewModel.onTapRestOnboarding
+            )
+
+            Row(
+                "Rest app run count",
+                action: viewModel.onTapRestAppRunCount
+            )
         }
     }
 }

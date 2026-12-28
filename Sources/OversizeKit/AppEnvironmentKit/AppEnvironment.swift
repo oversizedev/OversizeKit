@@ -62,65 +62,8 @@ public struct AppEnvironmentModifier: ViewModifier {
     }
 }
 
-// MARK: - Legacy
-
-@available(*, deprecated, message: "Do not inject screen geometry into the environment: read container sizes with readSize or readSafeContentSize")
-struct LegacyScreenGeometryModifier: ViewModifier {
-    @Environment(\.screenSize) private var resolvedScreenSize: ScreenSize
-    @Environment(\.safeAreaInsets) private var resolvedSafeAreaInsets: SwiftUI.EdgeInsets
-
-    @State private var measuredScreenSize: ScreenSize?
-    @State private var measuredSafeAreaInsets: SwiftUI.EdgeInsets?
-
-    func body(content: Content) -> some View {
-        content
-            .background {
-                GeometryReader { geometry in
-                    Color.clear
-                        .onAppear { updateScreenGeometry(geometry) }
-                        .onChange(of: geometry.size) { _, _ in
-                            updateScreenGeometry(geometry)
-                        }
-                        .onChange(of: geometry.safeAreaInsets) { _, _ in
-                            updateScreenGeometry(geometry)
-                        }
-                }
-            }
-            .screenSize(measuredScreenSize ?? resolvedScreenSize)
-            .environment(\.safeAreaInsets, measuredSafeAreaInsets ?? resolvedSafeAreaInsets)
-    }
-
-    private func updateScreenGeometry(_ geometry: GeometryProxy) {
-        measuredScreenSize = ScreenSize(geometry: geometry)
-        measuredSafeAreaInsets = geometry.safeAreaInsets
-    }
-}
-
-@available(*, deprecated, renamed: "AppEnvironmentModifier", message: "Renamed. Unlike AppEnvironmentModifier, this modifier still injects screen size and safe area insets: read container sizes with readSize or readSafeContentSize")
-public struct SystemServicesModifier: ViewModifier {
-    public init() {}
-
-    public func body(content: Content) -> some View {
-        content
-            .modifier(AppEnvironmentModifier())
-            .modifier(LegacyScreenGeometryModifier())
-    }
-}
-
 public extension View {
     func appEnvironment() -> some View {
         modifier(AppEnvironmentModifier())
-    }
-
-    @available(*, deprecated, renamed: "appEnvironment", message: "Renamed. Unlike coreServices, appEnvironment does not inject screen size and safe area insets into the environment: read container sizes with readSize or readSafeContentSize")
-    func coreServices() -> some View {
-        modifier(AppEnvironmentModifier())
-            .modifier(LegacyScreenGeometryModifier())
-    }
-
-    @available(*, deprecated, renamed: "appEnvironment", message: "Renamed. Unlike systemServices, appEnvironment does not inject screen size and safe area insets into the environment: read container sizes with readSize or readSafeContentSize")
-    func systemServices() -> some View {
-        modifier(AppEnvironmentModifier())
-            .modifier(LegacyScreenGeometryModifier())
     }
 }

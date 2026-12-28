@@ -18,7 +18,7 @@ public struct ImageGallery: View {
     }
 
     public var body: some View {
-        LayoutView(title) {
+        Layout(title) {
             if images.isEmpty {
                 Text("Not photos")
                     .title3()
@@ -37,14 +37,6 @@ public struct ImageGallery: View {
         #endif
     }
 }
-
-// MARK: - Deprecated
-
-@available(*, deprecated, renamed: "ImageGallery")
-public typealias ImageGalleryView = ImageGallery
-
-@available(*, deprecated, renamed: "ImageGallery")
-public typealias PhotosGalleryView = ImageGallery
 
 #Preview {
     NavigationStack {

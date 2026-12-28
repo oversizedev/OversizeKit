@@ -54,12 +54,12 @@ public struct EmojiPicker: View {
             ScrollView {
                 LazyVStack(spacing: .regular) {
                     if groups.isEmpty {
-                        SectionView {
+                        Surface {
                             EmojiGrid(emojis: flatEmojis, selection: $selection)
                         }
                         .surfaceContentMargins(.small)
-                        .sectionViewStyle(.smallIndent)
                         .surfaceRadius(.regular)
+                        .padding(.horizontal, .xxSmall)
 
                     } else {
                         ForEach(groups) { group in

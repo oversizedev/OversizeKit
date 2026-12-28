@@ -61,7 +61,7 @@ public struct BackgroundPicker: View {
     // MARK: - Body
 
     public var body: some View {
-        LayoutView("Background") {
+        Layout("Background") {
             content
                 .padding(.horizontal, .xxSmall)
                 .padding(.vertical, .small)

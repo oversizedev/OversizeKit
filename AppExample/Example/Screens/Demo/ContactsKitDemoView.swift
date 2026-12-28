@@ -17,54 +17,42 @@ struct ContactsKitDemoView: View {
     private let eventStore = EKEventStore()
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: .small) {
-                SectionView("Screens") {
-                    VStack(spacing: .zero) {
-                        Row("Contacts") {
-                            isShowContactsList = true
-                        } leading: {
-                            Image(systemName: "person.crop.circle")
-                        }
-                        .navigatable()
-                        .buttonStyle(.row)
-
-                        Row("Add invitees") {
-                            isShowEmailPicker = true
-                        } leading: {
-                            Image(systemName: "envelope")
-                        }
-                        .navigatable()
-                        .buttonStyle(.row)
-
-                        Row("Invitees") {
-                            isShowAttendees = true
-                        } leading: {
-                            Image(systemName: "person.2")
-                        }
-                        .navigatable()
-                        .buttonStyle(.row)
-                    }
+        Layout("Contacts") {
+            Section("Screens") {
+                Row("Contacts") {
+                    isShowContactsList = true
+                } leading: {
+                    Image(systemName: "person.crop.circle")
                 }
-                .sectionContentCompactRowMargins()
+                .navigatable()
+                .buttonStyle(.row)
 
-                if !emails.isEmpty {
-                    SectionView("Selected") {
-                        VStack(spacing: .zero) {
-                            ForEach(emails, id: \.self) { email in
-                                Row(email)
-                            }
-                        }
+                Row("Add invitees") {
+                    isShowEmailPicker = true
+                } leading: {
+                    Image(systemName: "envelope")
+                }
+                .navigatable()
+                .buttonStyle(.row)
+
+                Row("Invitees") {
+                    isShowAttendees = true
+                } leading: {
+                    Image(systemName: "person.2")
+                }
+                .navigatable()
+                .buttonStyle(.row)
+            }
+
+            if !emails.isEmpty {
+                Section("Selected") {
+                    ForEach(emails, id: \.self) { email in
+                        Row(email)
                     }
-                    .sectionContentCompactRowMargins()
                 }
             }
-            .paddingContent(.horizontal)
         }
-        .background {
-            Color.backgroundSecondary.ignoresSafeArea()
-        }
-        .navigationTitle("Contacts")
+        .listLayoutStyle(.insetGrouped)
         .sheet(isPresented: $isShowContactsList) {
             NavigationStack {
                 ContactsListsView(emails: $emails)

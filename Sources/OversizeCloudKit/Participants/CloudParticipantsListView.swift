@@ -27,7 +27,7 @@ public struct CloudParticipantsListView: View {
     }
 
     public var body: some View {
-        ListLayoutView("Participants") {
+        ListLayout("Participants") {
             ForEach(participants) { participant in
                 ListRow(
                     participant.displayName,

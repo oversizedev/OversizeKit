@@ -24,16 +24,14 @@ public struct EmailPickerView: View {
     }
 
     public var body: some View {
-        LayoutView("Add Invitees") {
-            Group {
-                switch viewModel.state {
-                case .initial, .loading:
-                    placeholder()
-                case let .result(data):
-                    content(data: data)
-                case let .error(error):
-                    ErrorView(error: error)
-                }
+        Layout("Add Invitees") {
+            switch viewModel.state {
+            case .initial, .loading:
+                placeholder()
+            case let .result(data):
+                content(data: data)
+            case let .error(error):
+                ErrorView(error: error)
             }
         } background: {
             Color.backgroundSecondary
@@ -72,64 +70,57 @@ public struct EmailPickerView: View {
         }
     }
 
+    @ViewBuilder
     private func content(data: [CNContact]) -> some View {
-        LazyVStack(spacing: .zero) {
-            newEmailView()
+        newEmailView()
 
-            newSelectedContactsRows(data: data)
+        newSelectedContactsRows(data: data)
 
-            contactsRows(data: data)
-        }
+        contactsRows(data: data)
     }
 
     @ViewBuilder
     private func newEmailView() -> some View {
         if !viewModel.searchText.isEmpty {
-            Checkbox(
-                isOn: .constant(viewModel.searchText.isEmail),
-                label: {
-                    Row(viewModel.searchText, subtitle: "New member") {
-                        Avatar(firstName: viewModel.searchText)
+            Section {
+                Checkbox(
+                    isOn: .constant(viewModel.searchText.isEmail),
+                    label: {
+                        Row(viewModel.searchText, subtitle: "New member") {
+                            Avatar(firstName: viewModel.searchText)
+                        }
                     }
-                }
-            )
-            .padding(.bottom, .small)
+                )
+            }
         }
     }
 
     @ViewBuilder
     private func newSelectedContactsRows(data: [CNContact]) -> some View {
         if !viewModel.lastSelectedEmails.isEmpty {
-            HStack(spacing: .zero) {
-                Text("Latest")
-                Spacer()
-            }
-            .title3()
-            .onSurfaceSecondary()
-            .padding(.vertical, .xxSmall)
-            .paddingContent(.horizontal)
-
-            ForEach(viewModel.lastSelectedEmails, id: \.self) { email in
-                if let contact = viewModel.getContactFromEmail(email: email, contacts: data) {
-                    let emails = contact.emailAddresses
-                    if !emails.isEmpty {
-                        ForEach(emails, id: \.identifier) { email in
-                            emailRow(email: email, contact: contact)
-                        }
-                    }
-                } else {
-                    let isSelected = selectedEmails.contains(email)
-                    Checkbox(
-                        isOn: Binding(
-                            get: { isSelected },
-                            set: { _ in onContactClick(email: email) }
-                        ),
-                        label: {
-                            Row(email) {
-                                Avatar(firstName: email)
+            Section("Latest") {
+                ForEach(viewModel.lastSelectedEmails, id: \.self) { email in
+                    if let contact = viewModel.getContactFromEmail(email: email, contacts: data) {
+                        let emails = contact.emailAddresses
+                        if !emails.isEmpty {
+                            ForEach(emails, id: \.identifier) { email in
+                                emailRow(email: email, contact: contact)
                             }
                         }
-                    )
+                    } else {
+                        let isSelected = selectedEmails.contains(email)
+                        Checkbox(
+                            isOn: Binding(
+                                get: { isSelected },
+                                set: { _ in onContactClick(email: email) }
+                            ),
+                            label: {
+                                Row(email) {
+                                    Avatar(firstName: email)
+                                }
+                            }
+                        )
+                    }
                 }
             }
         }
@@ -138,21 +129,13 @@ public struct EmailPickerView: View {
     @ViewBuilder
     private func contactsRows(data: [CNContact]) -> some View {
         if !data.isEmpty {
-            HStack(spacing: .zero) {
-                Text("Contacts")
-                Spacer()
-            }
-            .title3()
-            .onSurfaceSecondary()
-            .padding(.vertical, .xxSmall)
-            .paddingContent(.horizontal)
-            .padding(.top, viewModel.lastSelectedEmails.isEmpty ? .zero : .small)
-
-            ForEach(data, id: \.identifier) { contact in
-                let emails = contact.emailAddresses
-                if !emails.isEmpty {
-                    ForEach(emails, id: \.identifier) { email in
-                        emailRow(email: email, contact: contact)
+            Section("Contacts") {
+                ForEach(data, id: \.identifier) { contact in
+                    let emails = contact.emailAddresses
+                    if !emails.isEmpty {
+                        ForEach(emails, id: \.identifier) { email in
+                            emailRow(email: email, contact: contact)
+                        }
                     }
                 }
             }
@@ -232,14 +215,12 @@ public struct EmailPickerView: View {
     }
 
     private func placeholder() -> some View {
-        LazyVStack(spacing: .zero) {
-            ForEach(0 ..< 10, id: \.self) { _ in
-                Row("Contact Name", subtitle: "contact@email.com") {
-                    Avatar(firstName: "A", lastName: "B")
-                }
-                .redacted(reason: .placeholder)
-                .disabled(true)
+        ForEach(0 ..< 10, id: \.self) { _ in
+            Row("Contact Name", subtitle: "contact@email.com") {
+                Avatar(firstName: "A", lastName: "B")
             }
+            .redacted(reason: .placeholder)
+            .disabled(true)
         }
     }
 }

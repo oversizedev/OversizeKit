@@ -12,12 +12,18 @@ struct EmojiGroupSection: View {
     @Binding var selection: String
 
     var body: some View {
-        SectionView(group.title) {
-            EmojiGrid(emojis: group.emojis, selection: $selection)
+        VStack(alignment: .leading, spacing: .xSmall) {
+            Text(group.title)
+                .headline(.semibold)
+                .foregroundStyle(Color.onBackgroundPrimary)
+                .padding(.horizontal, .medium)
+
+            Surface {
+                EmojiGrid(emojis: group.emojis, selection: $selection)
+            }
+            .surfaceContentMargins(.small)
+            .surfaceRadius(.regular)
         }
-        .surfaceContentMargins(.small)
-        .sectionViewStyle(.edgeToEdge)
-        .surfaceRadius(.regular)
         .id(group)
     }
 }

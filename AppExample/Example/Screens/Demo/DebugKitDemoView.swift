@@ -12,33 +12,26 @@ struct DebugKitDemoView: View {
     @State private var isShowDebugInfo = false
 
     var body: some View {
-        ScrollView {
-            SectionView("Screens") {
-                VStack(spacing: .zero) {
-                    Row("Debug menu") {
-                        isShowDebugMenu = true
-                    } leading: {
-                        Image(systemName: "ladybug")
-                    }
-                    .navigatable()
-                    .buttonStyle(.row)
-
-                    Row("Information") {
-                        isShowDebugInfo = true
-                    } leading: {
-                        Image(systemName: "info.circle")
-                    }
-                    .navigatable()
-                    .buttonStyle(.row)
+        Layout("Debug") {
+            Section("Screens") {
+                Row("Debug menu") {
+                    isShowDebugMenu = true
+                } leading: {
+                    Image(systemName: "ladybug")
                 }
+                .navigatable()
+                .buttonStyle(.row)
+
+                Row("Information") {
+                    isShowDebugInfo = true
+                } leading: {
+                    Image(systemName: "info.circle")
+                }
+                .navigatable()
+                .buttonStyle(.row)
             }
-            .sectionContentCompactRowMargins()
-            .paddingContent(.horizontal)
         }
-        .background {
-            Color.backgroundSecondary.ignoresSafeArea()
-        }
-        .navigationTitle("Debug")
+        .listLayoutStyle(.insetGrouped)
         .sheet(isPresented: $isShowDebugMenu) {
             NavigationStack {
                 DebugMenuView()

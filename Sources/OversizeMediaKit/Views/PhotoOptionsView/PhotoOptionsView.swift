@@ -41,7 +41,7 @@ public struct PhotoOptionsView<A: View>: View {
     }
 
     public var body: some View {
-        ListLayoutView(
+        ListLayout(
             "Photo",
             content: { content }
         )

@@ -20,7 +20,7 @@ struct AppSettingsView: View {
         } leading: {
             Image(systemName: "slider.horizontal.3")
         }
-        .rowArrow()
+        .navigatable()
         .buttonStyle(.row)
         .accessibilityIdentifier(AccessibilityIdentifier.appSettingsRow)
     }

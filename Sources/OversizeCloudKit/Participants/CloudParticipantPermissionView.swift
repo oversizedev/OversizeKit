@@ -25,7 +25,7 @@ public struct CloudParticipantPermissionView: View {
     }
 
     public var body: some View {
-        ListLayoutView {
+        ListLayout {
             ListSection("Permission") {
                 ForEach(ShareParticipant.Permission.allCases, id: \.self) { permission in
                     ListRow(

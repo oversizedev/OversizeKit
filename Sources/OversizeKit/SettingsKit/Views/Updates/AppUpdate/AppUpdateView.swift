@@ -12,7 +12,7 @@ import SwiftUI
 @View(module: AppUpdate.self)
 public struct AppUpdateView: ViewProtocol {
     public var body: some View {
-        NavigationLayoutView("Version \(viewState.state.result?.version ?? viewState.versionString ?? "")") {
+        NavigationLayout("Version \(viewState.state.result?.version ?? viewState.versionString ?? "")") {
             content
         } background: {
             Color.backgroundSecondary

@@ -219,14 +219,6 @@ public struct ImageSlider: View {
     }
 }
 
-// MARK: - Deprecated
-
-@available(*, deprecated, renamed: "ImageSlider")
-public typealias ImageSliderView = ImageSlider
-
-@available(*, deprecated, renamed: "ImageSlider")
-public typealias PhotoSliderView = ImageSlider
-
 #Preview {
     ImageSlider(
         selection: .constant(0),

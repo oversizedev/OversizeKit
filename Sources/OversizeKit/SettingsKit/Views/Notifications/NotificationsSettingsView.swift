@@ -17,21 +17,17 @@ public struct NotificationsSettingsView: View {
     public init() {}
 
     public var body: some View {
-        NavigationLayoutView(L10n.Settings.notifications) {
+        NavigationLayout(L10n.Settings.notifications) {
             soundsAndVibrations
-                .surfaceContentRowMargins()
-        } background: {
-            Color.backgroundSecondary
         }
+        .listLayoutStyle(.insetGrouped)
     }
 }
 
 extension NotificationsSettingsView {
     private var soundsAndVibrations: some View {
-        SectionView {
-            VStack(spacing: .zero) {
-                Switch(L10n.Settings.notifications, isOn: $settingsService.notificationEnabled)
-            }
+        Section {
+            Switch(L10n.Settings.notifications, isOn: $settingsService.notificationEnabled)
         }
     }
 }

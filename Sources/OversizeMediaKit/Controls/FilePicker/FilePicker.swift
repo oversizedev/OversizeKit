@@ -33,7 +33,7 @@ public struct FilePicker: View {
     @State private var isShowScanner = false
 
     public var body: some View {
-        ListLayoutView("File") {
+        ListLayout("File") {
             Section {
                 Button { isShowDocumentPicker = true } label: {
                     ListRow("Select in Files", leading: { Image.Base.folder.iconOnSurface()

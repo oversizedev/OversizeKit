@@ -19,7 +19,7 @@ public struct TextStylePicker: View {
     }
 
     public var body: some View {
-        ListLayoutView("Style") {
+        ListLayout("Style") {
             ListSection {
                 ForEach(styles, id: \.self) { style in
                     Button {

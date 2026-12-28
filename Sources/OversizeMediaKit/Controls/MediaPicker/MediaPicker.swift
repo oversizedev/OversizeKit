@@ -44,8 +44,8 @@ public struct MediaPicker<CustomSection: View>: View {
     }
 
     public var body: some View {
-        LayoutView("Select media") {
-            LeadingVStack {
+        Layout("Select media") {
+            Section {
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(spacing: .small) {
                         Button {
@@ -97,35 +97,31 @@ public struct MediaPicker<CustomSection: View>: View {
                         }
                         .buttonStyle(.plain)
                     }
-                    .padding(.horizontal, .medium)
                 }
-
-                SectionView {
-                    LeadingVStack {
-                        Row(
-                            "Photo library",
-                            action: { isShowGallery = true },
-                            leading: { Image.Base.picture.iconOnSurface() }
-                        )
-                        Row(
-                            "Document",
-                            action: { isShowDocumentPicker = true },
-                            leading: { Image.Base.folder.iconOnSurface() }
-                        )
-                        Row(
-                            "Scan document",
-                            action: { isShowScanner = true },
-                            leading: { Image.Base.scan.iconOnSurface() }
-                        )
-
-                        customSection
-                    }
-                }
-                .sectionContentCompactRowMargins()
             }
-        } background: {
-            Color.backgroundSecondary
+            .sectionBackgroundStyle(.plain)
+
+            Section {
+                Row(
+                    "Photo library",
+                    action: { isShowGallery = true },
+                    leading: { Image.Base.picture.iconOnSurface() }
+                )
+                Row(
+                    "Document",
+                    action: { isShowDocumentPicker = true },
+                    leading: { Image.Base.folder.iconOnSurface() }
+                )
+                Row(
+                    "Scan document",
+                    action: { isShowScanner = true },
+                    leading: { Image.Base.scan.iconOnSurface() }
+                )
+
+                customSection
+            }
         }
+        .listLayoutStyle(.insetGrouped)
         .onAppear {
             loadGalleryImages()
             isShimmering = true

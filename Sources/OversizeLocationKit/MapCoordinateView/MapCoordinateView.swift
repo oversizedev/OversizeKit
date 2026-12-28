@@ -165,7 +165,7 @@ public struct MapCoordinateView: View {
     }
 
     var routeSheetView: some View {
-        ListLayoutView("Route") {
+        ListLayout("Route") {
             ListSection {
                 Button(action: onTapAppleMaps) {
                     ListRow("Apple Maps")

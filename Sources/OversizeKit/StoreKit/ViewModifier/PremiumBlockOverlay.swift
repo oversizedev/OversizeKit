@@ -96,11 +96,6 @@ public extension View {
         modifier(PremiumBlockOverlay(title: title, subtitle: subtitle, closeAction: closeAction))
     }
 
-    @available(*, deprecated, renamed: "premiumContent", message: "Renamed")
-    func premiumContent(title: String, subtitle: String?, closeAction: (() -> Void)? = nil) -> some View {
-        modifier(PremiumBlockOverlay(title: title, subtitle: subtitle, closeAction: closeAction))
-    }
-
     func premiumContent(isShow: Binding<Bool> = .constant(true), title: String, subtitle: String?, closeAction: (() -> Void)? = nil) -> some View {
         modifier(PremiumBlockOverlay(isShow: isShow, title: title, subtitle: subtitle, closeAction: closeAction))
     }

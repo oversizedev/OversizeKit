@@ -28,7 +28,7 @@ public struct StoreView: View {
     }
 
     public var body: some View {
-        NavigationLayoutView {
+        NavigationLayout {
             Group {
                 switch viewModel.state {
                 case .idle, .loading:

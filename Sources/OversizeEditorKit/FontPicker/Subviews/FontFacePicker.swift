@@ -44,7 +44,7 @@ struct FontFacePicker: View {
     }
 
     var body: some View {
-        ListLayoutView(viewModel.familyName) {
+        ListLayout(viewModel.familyName) {
             ListSection {
                 ForEach(viewModel.filteredFaces, id: \.fontName) { fontName, faceName in
                     Button(faceName) {

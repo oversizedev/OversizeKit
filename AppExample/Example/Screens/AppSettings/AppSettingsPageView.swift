@@ -11,21 +11,14 @@ struct AppSettingsPageView: View {
     @AppStorage("AppState.Option") private var option: String = "Default option"
 
     var body: some View {
-        ScrollView {
-            SectionView {
-                VStack(spacing: .zero) {
-                    Row(option) {
-                        Image(systemName: "checkmark.circle")
-                    }
+        Layout("Option") {
+            Section {
+                Row(option) {
+                    Image(systemName: "checkmark.circle")
                 }
             }
-            .sectionContentCompactRowMargins()
-            .paddingContent(.horizontal)
         }
-        .background {
-            Color.backgroundSecondary.ignoresSafeArea()
-        }
-        .navigationTitle("Option")
+        .listLayoutStyle(.insetGrouped)
         .accessibilityIdentifier(AccessibilityIdentifier.screen)
     }
 }

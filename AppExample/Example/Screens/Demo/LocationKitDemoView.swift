@@ -16,34 +16,29 @@ struct LocationKitDemoView: View {
     private let demoLocation = CLLocationCoordinate2D(latitude: 37.334_886, longitude: -122.008_988)
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: .small) {
-                SectionView("Field") {
-                    AddressField("Address", address: $address, location: $location)
-                }
-
-                SectionView("Screens") {
-                    Row("Address picker", subtitle: address) {
-                        isShowAddressPicker = true
-                    } leading: {
-                        Image(systemName: "mappin.and.ellipse")
-                    }
-                    .navigatable()
-                    .buttonStyle(.row)
-                }
-                .sectionContentCompactRowMargins()
-
-                SectionView("Map") {
-                    MapCoordinateView(location ?? demoLocation, annotation: address ?? "Apple Park")
-                        .frame(height: 240)
-                }
+        Layout("Location") {
+            Section("Field") {
+                AddressField("Address", address: $address, location: $location)
+                    .padding(.medium)
             }
-            .paddingContent(.horizontal)
+
+            Section("Screens") {
+                Row("Address picker", subtitle: address) {
+                    isShowAddressPicker = true
+                } leading: {
+                    Image(systemName: "mappin.and.ellipse")
+                }
+                .navigatable()
+                .buttonStyle(.row)
+            }
+
+            Section("Map") {
+                MapCoordinateView(location ?? demoLocation, annotation: address ?? "Apple Park")
+                    .frame(height: 240)
+                    .padding(.medium)
+            }
         }
-        .background {
-            Color.backgroundSecondary.ignoresSafeArea()
-        }
-        .navigationTitle("Location")
+        .listLayoutStyle(.insetGrouped)
         .sheet(isPresented: $isShowAddressPicker) {
             NavigationStack {
                 AddressPicker(address: $address, location: $location)

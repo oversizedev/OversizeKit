@@ -13,35 +13,29 @@ struct CloudKitDemoView: View {
     @State private var selectedParticipant: ShareParticipant?
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: .small) {
-                SectionView("Participants") {
-                    CloudParticipantsListView(
-                        participants: participants,
-                        onTapParticipant: { selectedParticipant = $0 },
-                        onAdd: {},
-                        onRemove: { participant in
-                            participants.removeAll { $0.id == participant.id }
-                        }
-                    )
-                }
-
-                SectionView("Sharing") {
-                    Row(
-                        "CloudSharingView",
-                        subtitle: "Needs a real CKShare and CloudKit container, so it is not part of the demo"
-                    ) {
-                        Image(systemName: "person.crop.circle.badge.plus")
+        Layout("Cloud") {
+            Section("Participants") {
+                CloudParticipantsListView(
+                    participants: participants,
+                    onTapParticipant: { selectedParticipant = $0 },
+                    onAdd: {},
+                    onRemove: { participant in
+                        participants.removeAll { $0.id == participant.id }
                     }
-                }
-                .sectionContentCompactRowMargins()
+                )
+                .frame(height: 320)
             }
-            .paddingContent(.horizontal)
+
+            Section("Sharing") {
+                Row(
+                    "CloudSharingView",
+                    subtitle: "Needs a real CKShare and CloudKit container, so it is not part of the demo"
+                ) {
+                    Image(systemName: "person.crop.circle.badge.plus")
+                }
+            }
         }
-        .background {
-            Color.backgroundSecondary.ignoresSafeArea()
-        }
-        .navigationTitle("Cloud")
+        .listLayoutStyle(.insetGrouped)
         .sheet(item: $selectedParticipant) { participant in
             NavigationStack {
                 CloudParticipantPermissionView(

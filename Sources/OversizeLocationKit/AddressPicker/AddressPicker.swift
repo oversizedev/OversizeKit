@@ -35,27 +35,22 @@ public struct AddressPicker: View {
     }
 
     public var body: some View {
-        LayoutView("Location") {
-            LazyVStack(spacing: .zero) {
+        Layout("Location") {
+            Section {
                 if viewModel.isSaveFromSearth {
                     searchPlaceholder
                 }
                 if viewModel.appError == nil {
                     currentLocation
                 }
+            }
 
-                if viewModel.searchTerm.isEmpty, !viewModel.lastSearchAddresses.isEmpty {
-                    HStack(spacing: .zero) {
-                        Text("Recent")
-                        Spacer()
-                    }
-                    .title3()
-                    .onSurfaceSecondary()
-                    .padding(.vertical, .xxSmall)
-                    .paddingContent(.horizontal)
-
+            if viewModel.searchTerm.isEmpty, !viewModel.lastSearchAddresses.isEmpty {
+                Section("Recent") {
                     recentResults
-                } else {
+                }
+            } else {
+                Section {
                     results
                 }
             }
@@ -125,7 +120,6 @@ public struct AddressPicker: View {
                 .icon
                 .iconOnSurface()
         }
-        .padding(.bottom, viewModel.searchTerm.isEmpty ? .small : .zero)
         .loading(viewModel.isSaveCurentPositon)
     }
 

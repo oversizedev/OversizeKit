@@ -29,18 +29,15 @@ public struct CalendarPicker: View {
     }
 
     public var body: some View {
-        LayoutView("Calendar") {
-            LeadingVStack {
-                ForEach(sourses, id: \.sourceIdentifier) { source in
-                    let filtredCalendar: [EKCalendar] = calendars.filter { $0.source.sourceIdentifier == source.sourceIdentifier && $0.allowsContentModifications }
-                    if !filtredCalendar.isEmpty {
-                        calendarSection(source: source, calendars: filtredCalendar)
-                    }
+        Layout("Calendar") {
+            ForEach(sourses, id: \.sourceIdentifier) { source in
+                let filtredCalendar: [EKCalendar] = calendars.filter { $0.source.sourceIdentifier == source.sourceIdentifier && $0.allowsContentModifications }
+                if !filtredCalendar.isEmpty {
+                    calendarSection(source: source, calendars: filtredCalendar)
                 }
             }
-        } background: {
-            Color.backgroundSecondary
         }
+        .listLayoutStyle(.insetGrouped)
         .toolbar {
             if closable {
                 ToolbarItem(placement: .cancellationAction) {
@@ -59,23 +56,20 @@ public struct CalendarPicker: View {
     }
 
     func calendarSection(source: EKSource, calendars: [EKCalendar]) -> some View {
-        SectionView(source.title) {
-            VStack(spacing: .zero) {
-                ForEach(calendars, id: \.calendarIdentifier) { calendar in
-                    Radio(isOn: selection?.calendarIdentifier == calendar.calendarIdentifier) {
-                        selection = calendar
-                        dismiss()
-                    } label: {
-                        Row(calendar.title) {
-                            Circle()
-                                .fill(Color(calendar.cgColor))
-                                .frame(width: 16, height: 16)
-                        }
+        Section(source.title) {
+            ForEach(calendars, id: \.calendarIdentifier) { calendar in
+                Radio(isOn: selection?.calendarIdentifier == calendar.calendarIdentifier) {
+                    selection = calendar
+                    dismiss()
+                } label: {
+                    Row(calendar.title) {
+                        Circle()
+                            .fill(Color(calendar.cgColor))
+                            .frame(width: 16, height: 16)
                     }
                 }
             }
         }
-        .surfaceContentRowMargins()
     }
 }
 

@@ -14,35 +14,28 @@ struct LockscreenDemoView: View {
     @State private var isShowSetPINCode = false
 
     var body: some View {
-        ScrollView {
-            SectionView("Screens") {
-                VStack(spacing: .zero) {
-                    Row("Lockscreen") {
-                        pinCode = ""
-                        lockscreenState = .locked
-                        isShowLockscreen = true
-                    } leading: {
-                        Image(systemName: "lock")
-                    }
-                    .navigatable()
-                    .buttonStyle(.row)
-
-                    Row("Set PIN code") {
-                        isShowSetPINCode = true
-                    } leading: {
-                        Image(systemName: "number")
-                    }
-                    .navigatable()
-                    .buttonStyle(.row)
+        Layout("Lockscreen") {
+            Section("Screens") {
+                Row("Lockscreen") {
+                    pinCode = ""
+                    lockscreenState = .locked
+                    isShowLockscreen = true
+                } leading: {
+                    Image(systemName: "lock")
                 }
+                .navigatable()
+                .buttonStyle(.row)
+
+                Row("Set PIN code") {
+                    isShowSetPINCode = true
+                } leading: {
+                    Image(systemName: "number")
+                }
+                .navigatable()
+                .buttonStyle(.row)
             }
-            .sectionContentCompactRowMargins()
-            .paddingContent(.horizontal)
         }
-        .background {
-            Color.backgroundSecondary.ignoresSafeArea()
-        }
-        .navigationTitle("Lockscreen")
+        .listLayoutStyle(.insetGrouped)
         #if os(iOS)
         .fullScreenCover(isPresented: $isShowLockscreen) {
             lockscreen

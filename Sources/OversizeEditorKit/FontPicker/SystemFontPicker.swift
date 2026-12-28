@@ -32,7 +32,7 @@ public struct SystemFontPicker: View {
     }
 
     public var body: some View {
-        ListLayoutView("Font") {
+        ListLayout("Font") {
             // MARK: - System
 
             ListSection {

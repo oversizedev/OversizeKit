@@ -54,12 +54,6 @@ public struct AvatarPicker: View {
     }
 }
 
-// MARK: - Deprecated
-
-@available(iOS 17.0, *)
-@available(*, deprecated, renamed: "AvatarPicker")
-public typealias AvatarPickerView = AvatarPicker
-
 @available(iOS 17.0, *)
 #Preview {
     AvatarPicker(avatar: .constant(nil))

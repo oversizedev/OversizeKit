@@ -24,23 +24,21 @@ public struct AttendeesView: View {
     }
 
     public var body: some View {
-        LayoutView("Invitees") {
-            Group {
-                switch viewModel.state {
-                case .initial:
-                    placeholder()
-                        .onAppear {
-                            Task {
-                                await viewModel.fetchData()
-                            }
+        Layout("Invitees") {
+            switch viewModel.state {
+            case .initial:
+                placeholder()
+                    .onAppear {
+                        Task {
+                            await viewModel.fetchData()
                         }
-                case .loading:
-                    placeholder()
-                case let .result(data):
-                    content(data)
-                case let .error(error):
-                    OversizeUI.ErrorView(error: error)
-                }
+                    }
+            case .loading:
+                placeholder()
+            case let .result(data):
+                content(data)
+            case let .error(error):
+                OversizeUI.ErrorView(error: error)
             }
         } background: {
             Color.backgroundSecondary
@@ -63,17 +61,15 @@ public struct AttendeesView: View {
     @ViewBuilder
     private func content(_: [CNContact]) -> some View {
         if let attendees = viewModel.event.attendees {
-            VStack(spacing: .zero) {
-                if let organizer = viewModel.event.organizer {
-                    Row(organizer.name ?? organizer.url.absoluteString, subtitle: "Organizer") {
-                        userAvatarView(participant: organizer)
-                    }
+            if let organizer = viewModel.event.organizer {
+                Row(organizer.name ?? organizer.url.absoluteString, subtitle: "Organizer") {
+                    userAvatarView(participant: organizer)
                 }
+            }
 
-                ForEach(attendees, id: \.self) { attender in
-                    Row(attender.name ?? attender.url.absoluteString, subtitle: attender.participantRole.title) {
-                        userAvatarView(participant: attender)
-                    }
+            ForEach(attendees, id: \.self) { attender in
+                Row(attender.name ?? attender.url.absoluteString, subtitle: attender.participantRole.title) {
+                    userAvatarView(participant: attender)
                 }
             }
         }
@@ -100,7 +96,6 @@ public struct AttendeesView: View {
         }
     }
 
-    @ViewBuilder
     private func placeholder() -> some View {
         #if os(watchOS)
         ProgressView()
