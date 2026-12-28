@@ -11,12 +11,23 @@ struct WebPageRepresentable {
     let url: URL
 
     @MainActor
+    final class Coordinator {
+        var requestedURL: URL?
+    }
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator()
+    }
+
+    @MainActor
     private func makeWebView() -> WKWebView {
         WKWebView()
     }
 
     @MainActor
-    private func load(in webView: WKWebView) {
+    private func loadIfNeeded(in webView: WKWebView, coordinator: Coordinator) {
+        guard coordinator.requestedURL != url else { return }
+        coordinator.requestedURL = url
         webView.load(URLRequest(url: url))
     }
 }
@@ -27,8 +38,8 @@ extension WebPageRepresentable: UIViewRepresentable {
         makeWebView()
     }
 
-    func updateUIView(_ webView: WKWebView, context _: Context) {
-        load(in: webView)
+    func updateUIView(_ webView: WKWebView, context: Context) {
+        loadIfNeeded(in: webView, coordinator: context.coordinator)
     }
 }
 #else
@@ -37,8 +48,8 @@ extension WebPageRepresentable: NSViewRepresentable {
         makeWebView()
     }
 
-    func updateNSView(_ webView: WKWebView, context _: Context) {
-        load(in: webView)
+    func updateNSView(_ webView: WKWebView, context: Context) {
+        loadIfNeeded(in: webView, coordinator: context.coordinator)
     }
 }
 #endif
