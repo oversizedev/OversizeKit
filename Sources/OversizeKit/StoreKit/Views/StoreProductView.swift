@@ -40,8 +40,12 @@ public struct StoreProductView: View {
         products.autoRenewable.first(where: { $0.subscription?.subscriptionPeriod.unit == .month })
     }
 
+    var isYearlySubscription: Bool {
+        product.subscription?.subscriptionPeriod.unit == .year
+    }
+
     var isHaveSale: Bool {
-        product.subscription?.subscriptionPeriod.unit == .year && !salePercent.isEmpty
+        isYearlySubscription && !salePercent.isEmpty
     }
 
     var salePercent: String {
@@ -138,9 +142,11 @@ public struct StoreProductView: View {
         Group {
             switch type {
             case .row:
-                ZStack {
+                HStack(alignment: isYearlySubscription ? .firstTextBaseline : .center, spacing: .xSmall) {
                     leadingLabel
+                    Spacer(minLength: .zero)
                     trailingLabel
+                        .layoutPriority(1)
                 }
                 .padding(.vertical, platform == .macOS ? .xxSmall : .small)
                 .padding(.horizontal, platform == .macOS ? 12 : 18)
@@ -200,32 +206,46 @@ public struct StoreProductView: View {
     }
 
     var leadingLabel: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: platform == .macOS ? .xxxSmall : .xxSmall) {
+        VStack(alignment: .leading, spacing: platform == .macOS ? .xxxSmall : .xxSmall) {
+            ViewThatFits(in: .horizontal) {
                 HStack {
-                    Text(product.displayName)
-                        .headline()
-                        .foregroundColor(.onSurfacePrimary)
-
-                    if isHaveSale, !isPurchased {
-                        Text("Save " + salePercent + "%")
-                            .caption2(.bold)
-                            .foregroundColor(.onPrimary)
-                            .padding(.horizontal, .xxSmall)
-                            .padding(.vertical, platform == .macOS ? 1 : 4)
-                            .background {
-                                Capsule()
-                                    .fill(Color.success)
-                            }
-                    }
+                    nameLabel
+                    saleBadge
                 }
 
-                Text(product.description)
-                    .subheadline(descriptionFontWeight)
-                    .foregroundColor(descriptionForegroundColor)
+                VStack(alignment: .leading, spacing: .xxxSmall) {
+                    nameLabel
+                    saleBadge
+                }
             }
 
-            Spacer()
+            Text(product.description)
+                .subheadline(descriptionFontWeight)
+                .foregroundColor(descriptionForegroundColor)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    var nameLabel: some View {
+        Text(product.displayName)
+            .headline()
+            .foregroundColor(.onSurfacePrimary)
+            .multilineTextAlignment(.leading)
+    }
+
+    @ViewBuilder
+    var saleBadge: some View {
+        if isHaveSale, !isPurchased {
+            Text("Save " + salePercent + "%")
+                .caption2(.bold)
+                .foregroundColor(.onPrimary)
+                .padding(.horizontal, .xxSmall)
+                .padding(.vertical, platform == .macOS ? 1 : 4)
+                .background {
+                    Capsule()
+                        .fill(Color.success)
+                }
         }
     }
 
@@ -266,27 +286,23 @@ public struct StoreProductView: View {
     }
 
     var trailingLabel: some View {
-        HStack {
-            Spacer()
+        VStack(alignment: .trailing, spacing: .xxSmall) {
+            Text(product.displayPriceWithPeriod)
+                .headline(.semibold)
+                .foregroundColor(.onSurfaceSecondary)
 
-            VStack(alignment: .trailing, spacing: .xxSmall) {
-                Text(product.displayPriceWithPeriod)
-                    .headline(.semibold)
-                    .foregroundColor(.onSurfaceSecondary)
-
-                if let subscriptionUnit = product.subscription?.subscriptionPeriod.unit, subscriptionUnit == .year {
-                    HStack(spacing: 2) {
-                        if isHaveSale, let monthSubscriptionProduct, !isPurchased {
-                            Text(monthSubscriptionProduct.displayPrice)
-                                .strikethrough()
-                                .subheadline()
-                                .foregroundColor(.onSurfaceTertiary)
-                        }
-
-                        Text(product.displayMonthPrice + product.displayMonthPricePeriod)
+            if isYearlySubscription {
+                HStack(spacing: 2) {
+                    if isHaveSale, let monthSubscriptionProduct, !isPurchased {
+                        Text(monthSubscriptionProduct.displayPrice)
+                            .strikethrough()
                             .subheadline()
-                            .foregroundColor(.onSurfaceSecondary)
+                            .foregroundColor(.onSurfaceTertiary)
                     }
+
+                    Text(product.displayMonthPrice + product.displayMonthPricePeriod)
+                        .subheadline()
+                        .foregroundColor(.onSurfaceSecondary)
                 }
             }
         }
