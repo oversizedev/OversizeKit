@@ -31,15 +31,14 @@ public struct SettingsView<AppSection: View, HeadSection: View>: View {
     }
 
     public var body: some View {
-        NavigationLayoutView(L10n.Settings.title) {
+        NavigationLayout(L10n.Settings.title) {
             #if os(iOS)
             iOSSettings
             #else
             macSettings
             #endif
-        } background: {
-            Color.backgroundSecondary
         }
+        .listLayoutStyle(.insetGrouped)
         .toolbarTitleDisplayMode(.inline)
     }
 }
@@ -47,89 +46,83 @@ public struct SettingsView<AppSection: View, HeadSection: View>: View {
 // iOS Settings
 #if os(iOS)
 extension SettingsView {
+    @ViewBuilder
     private var iOSSettings: some View {
-        VStack(alignment: .center, spacing: 0) {
-            if FeatureFlags.app.storeKit == true, StoreConfiguration.isStoreAvailable {
-                SectionView {
-                    PremiumBannerRow()
-                }
-                .surfaceContentMargins(.zero)
+        if FeatureFlags.app.storeKit == true, StoreConfiguration.isStoreAvailable {
+            Section {
+                PremiumBannerRow()
             }
-            Group {
-                app
-                #if DEBUG
-                debug
-                #endif
-                help
-                about
-            }
-            .surfaceContentRowMargins()
+            .sectionRowsPadding(.hidden)
         }
+        app
+        #if DEBUG
+        debug
+        #endif
+        help
+        about
     }
 }
 #endif
 
 extension SettingsView {
     private var head: some View {
-        SectionView {
+        Section {
             headSection
         }
     }
 
     @available(iOS 15.0, *)
     private var app: some View {
-        SectionView("General") {
-            VStack(spacing: .zero) {
-                if FeatureFlags.app.appearance.valueOrFalse {
-                    Row(L10n.Settings.apperance) {
-                        navigator.navigate(to: SettingsDestinations.appearance)
-                    } leading: {
-                        appearanceSettingsIcon.icon()
-                    }
-                    .navigatable()
+        Section("General") {
+            if FeatureFlags.app.appearance.valueOrFalse {
+                Row(L10n.Settings.apperance) {
+                    navigator.navigate(to: SettingsDestinations.appearance)
+                } leading: {
+                    appearanceSettingsIcon.icon()
                 }
-
-                if FeatureFlags.app.сloudKit.valueOrFalse || FeatureFlags.app.healthKit.valueOrFalse {
-                    Row(L10n.Title.synchronization) {
-                        navigator.navigate(to: SettingsDestinations.sync)
-                    } leading: {
-                        cloudKitIcon.icon()
-                    }
-                    .navigatable()
-                }
-
-                if FeatureFlags.secure.faceID.valueOrFalse || FeatureFlags.secure.lookscreen.valueOrFalse || FeatureFlags.secure.blurMinimize.valueOrFalse {
-                    Row(L10n.Security.title) {
-                        navigator.navigate(to: SettingsDestinations.security)
-
-                    } leading: {
-                        securityIcon.icon()
-                    }
-                    .navigatable()
-                }
-
-                if FeatureFlags.app.sounds.valueOrFalse || FeatureFlags.app.vibration.valueOrFalse {
-                    Row(soundsAndVibrationTitle) {
-                        navigator.navigate(to: SettingsDestinations.soundAndVibration)
-
-                    } leading: {
-                        FeatureFlags.app.sounds.valueOrFalse ? soundIcon.icon() : vibrationIcon.icon()
-                    }
-                    .navigatable()
-                }
-
-                if FeatureFlags.app.notifications.valueOrFalse {
-                    Row(L10n.Settings.notifications) {
-                        navigator.navigate(to: SettingsDestinations.notifications)
-
-                    } leading: {
-                        notificationsIcon.icon()
-                    }
-                    .navigatable()
-                }
-
-                appSection
+                .navigatable()
             }
+
+            if FeatureFlags.app.сloudKit.valueOrFalse || FeatureFlags.app.healthKit.valueOrFalse {
+                Row(L10n.Title.synchronization) {
+                    navigator.navigate(to: SettingsDestinations.sync)
+                } leading: {
+                    cloudKitIcon.icon()
+                }
+                .navigatable()
+            }
+
+            if FeatureFlags.secure.faceID.valueOrFalse || FeatureFlags.secure.lookscreen.valueOrFalse || FeatureFlags.secure.blurMinimize.valueOrFalse {
+                Row(L10n.Security.title) {
+                    navigator.navigate(to: SettingsDestinations.security)
+
+                } leading: {
+                    securityIcon.icon()
+                }
+                .navigatable()
+            }
+
+            if FeatureFlags.app.sounds.valueOrFalse || FeatureFlags.app.vibration.valueOrFalse {
+                Row(soundsAndVibrationTitle) {
+                    navigator.navigate(to: SettingsDestinations.soundAndVibration)
+
+                } leading: {
+                    FeatureFlags.app.sounds.valueOrFalse ? soundIcon.icon() : vibrationIcon.icon()
+                }
+                .navigatable()
+            }
+
+            if FeatureFlags.app.notifications.valueOrFalse {
+                Row(L10n.Settings.notifications) {
+                    navigator.navigate(to: SettingsDestinations.notifications)
+
+                } leading: {
+                    notificationsIcon.icon()
+                }
+                .navigatable()
+            }
+
+            appSection
         }
     }
 
@@ -206,39 +199,37 @@ extension SettingsView {
 
     /// App Store Review
     private var help: some View {
-        SectionView(L10n.Settings.supportSection) {
-            VStack(alignment: .leading) {
-                Row("Get help") {
-                    #if os(iOS)
-                    navigator.navigate(to: SettingsDestinations.support)
+        Section(L10n.Settings.supportSection) {
+            Row("Get help") {
+                #if os(iOS)
+                navigator.navigate(to: SettingsDestinations.support)
 
-                    #endif
+                #endif
+            } leading: {
+                helpIcon.icon()
+            }
+            .navigatable()
+            .buttonStyle(.row)
+
+            Row("Send feedback") {
+                #if os(iOS)
+                navigator.navigate(to: SettingsDestinations.feedback)
+
+                #endif
+            } leading: {
+                chatIcon.icon()
+            }
+            .navigatable()
+            .buttonStyle(.row)
+
+            if Info.App.appStoreId != nil, Info.App.version?.isFirstVersion == false {
+                Row("What's New") {
+                    navigator.navigate(to: SettingsDestinations.appUpdates)
                 } leading: {
-                    helpIcon.icon()
+                    updatesIcon.icon()
                 }
                 .navigatable()
                 .buttonStyle(.row)
-
-                Row("Send feedback") {
-                    #if os(iOS)
-                    navigator.navigate(to: SettingsDestinations.feedback)
-
-                    #endif
-                } leading: {
-                    chatIcon.icon()
-                }
-                .navigatable()
-                .buttonStyle(.row)
-
-                if Info.App.appStoreId != nil, Info.App.version?.isFirstVersion == false {
-                    Row("What's New") {
-                        navigator.navigate(to: SettingsDestinations.appUpdates)
-                    } leading: {
-                        updatesIcon.icon()
-                    }
-                    .navigatable()
-                    .buttonStyle(.row)
-                }
             }
         }
     }
@@ -348,38 +339,32 @@ extension SettingsView {
 
     #if DEBUG
     private var debug: some View {
-        SectionView {
-            VStack(spacing: .zero) {
-                Row("Debug") {
-                    navigator.navigate(to: SettingsDestinations.debugMenu)
-                } leading: {
-                    debugIcon.icon()
-                }
-                .navigatable()
-
-                Row("Information") {
-                    navigator.navigate(to: SettingsDestinations.debugInfo)
-                } leading: {
-                    debugInfoIcon.icon()
-                }
-                .navigatable()
+        Section {
+            Row("Debug") {
+                navigator.navigate(to: SettingsDestinations.debugMenu)
+            } leading: {
+                debugIcon.icon()
             }
-            .buttonStyle(.row)
+            .navigatable()
+
+            Row("Information") {
+                navigator.navigate(to: SettingsDestinations.debugInfo)
+            } leading: {
+                debugInfoIcon.icon()
+            }
+            .navigatable()
         }
     }
     #endif
 
     private var about: some View {
-        SectionView {
-            VStack(spacing: .zero) {
-                Row(L10n.Settings.about) {
-                    navigator.navigate(to: SettingsDestinations.about)
-                } leading: {
-                    infoIcon.icon()
-                }
-                .navigatable()
+        Section {
+            Row(L10n.Settings.about) {
+                navigator.navigate(to: SettingsDestinations.about)
+            } leading: {
+                infoIcon.icon()
             }
-            .buttonStyle(.row)
+            .navigatable()
         }
     }
 
@@ -396,27 +381,25 @@ extension SettingsView {
     }
 }
 
+@available(macOS 13.0, *)
 extension SettingsView {
-    @available(macOS 13.0, *)
+    @ViewBuilder
     private var macSettings: some View {
-        VStack(alignment: .center, spacing: 0) {
-            if FeatureFlags.app.storeKit == true, StoreConfiguration.isStoreAvailable {
-                SectionView {
-                    PremiumBannerRow()
-                }
-                .surfaceContentMargins(.zero)
+        if FeatureFlags.app.storeKit == true, StoreConfiguration.isStoreAvailable {
+            Section {
+                PremiumBannerRow()
             }
+            .sectionRowsPadding(.hidden)
+        }
 
-            macGeneral
+        macGeneral
 
-            #if DEBUG
-            debug
-            #endif
+        #if DEBUG
+        debug
+        #endif
 
-            SectionView("Feedback") {
-                FeedbackViewRows()
-            }
-            .surfaceContentRowMargins()
+        Section("Feedback") {
+            FeedbackViewRows()
         }
     }
 }
@@ -433,7 +416,7 @@ public extension SettingsView where HeadSection == EmptyView {
             Row("App settings") {} leading: {
                 Image(systemName: "gearshape")
             }
-            .rowArrow()
+            .navigatable()
             .buttonStyle(.row)
         }
         .navigationDestinationAutoReceive(SettingsDestinations.self)

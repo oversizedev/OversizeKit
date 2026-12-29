@@ -18,7 +18,7 @@ struct AIWritingView: View {
     }
 
     var body: some View {
-        ListLayoutView("AI Writing") {
+        ListLayout("AI Writing") {
             // MARK: - Prompt
 
             ListSection {

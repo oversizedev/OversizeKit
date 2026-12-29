@@ -18,27 +18,26 @@ public struct FeedbackView: View {
     public init() {}
 
     public var body: some View {
-        NavigationLayoutView("Feedback") {
-            VStack(spacing: .large) {
-                SectionView {
-                    FeedbackViewRows()
-                }
-                .sectionContentCompactRowMargins()
-
-                hero
-                    .padding(.bottom, .medium)
+        NavigationLayout("Feedback") {
+            Section {
+                FeedbackViewRows()
             }
-        } background: {
-            Color.backgroundSecondary
+
+            hero
         }
+        .listLayoutStyle(.insetGrouped)
         .toolbarTitleDisplayMode(.inline)
     }
 
     private var hero: some View {
-        Illustration.Characters.rate
-            .resizable()
-            .scaledToFit()
-            .frame(width: 156, height: 156)
+        Section {
+            Illustration.Characters.rate
+                .resizable()
+                .scaledToFit()
+                .frame(width: 156, height: 156)
+                .padding(.vertical, .medium)
+        }
+        .sectionBackgroundStyle(.plain)
     }
 }
 
@@ -47,39 +46,68 @@ struct FeedbackViewRows: View {
     @Environment(\.navigator) var navigator
 
     var body: some View {
-        LeadingVStack {
-            if let reviewUrl = Info.App.appStoreReviewUrl, let id = Info.App.appStoreId, !id.isEmpty {
-                Link(destination: reviewUrl) {
-                    Row(L10n.Settings.feedbakAppStore) {
-                        heartIcon.icon()
+        if let reviewUrl = Info.App.appStoreReviewUrl, let id = Info.App.appStoreId, !id.isEmpty {
+            Link(destination: reviewUrl) {
+                Row(L10n.Settings.feedbakAppStore) {
+                    heartIcon.icon()
+                }
+            }
+            .buttonStyle(.row)
+        }
+
+        #if os(iOS)
+        if MFMailComposeViewController.canSendMail(),
+           let mail = Info.Developer.email,
+           let appVersion = Info.App.version,
+           let appName = Info.App.name,
+           let device = Info.App.device,
+           let appBuild = Info.App.build,
+           let systemVersion = Info.App.osVersion
+        {
+            let contentPreText = "\n\n\n\n\n\n————————————————\nApp: \(appName) \(appVersion) (\(appBuild))\nDevice: \(device), \(systemVersion)\nLocale: \(Info.App.localeIdentifier ?? "Not init")"
+            let subject = "Feedback"
+
+            Row(L10n.Settings.feedbakAuthor) {
+                navigator.navigate(to: SettingsDestinations.sendMail(
+                    to: mail,
+                    subject: subject,
+                    content: contentPreText
+                ))
+            } leading: {
+                mailIcon.icon()
+            }
+        } else {
+            // Send author
+            if let sendMailUrl = Info.Developer.emailUrl {
+                Link(destination: sendMailUrl) {
+                    Row(L10n.Settings.feedbakAuthor) {
+                        mailIcon.icon()
                     }
                 }
                 .buttonStyle(.row)
             }
+        }
+        #elseif os(macOS)
 
-            #if os(iOS)
-            if MFMailComposeViewController.canSendMail(),
-               let mail = Info.Developer.email,
-               let appVersion = Info.App.version,
-               let appName = Info.App.name,
-               let device = Info.App.device,
-               let appBuild = Info.App.build,
-               let systemVersion = Info.App.osVersion
-            {
-                let contentPreText = "\n\n\n\n\n\n————————————————\nApp: \(appName) \(appVersion) (\(appBuild))\nDevice: \(device), \(systemVersion)\nLocale: \(Info.App.localeIdentifier ?? "Not init")"
-                let subject = "Feedback"
+        if let mail = Info.Developer.email,
+           let appVersion = Info.App.version,
+           let appName = Info.App.name,
+           let appBuild = Info.App.build,
+           let systemVersion = Info.App.osVersion
+        {
+            let contentPreText = "\n\n\n\n\n\n————————————————\nApp: \(appName) \(appVersion) (\(appBuild))\nDevice: \(systemVersion)\nLocale: \(Info.App.localeIdentifier ?? "Not init")"
+            let subject = "Feedback"
 
+            let encodedSubject = subject.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
+            let encodedBody = contentPreText.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
+
+            if let mailtoURL = URL(string: "mailto:\(mail)?subject=\(encodedSubject)&body=\(encodedBody)") {
                 Row(L10n.Settings.feedbakAuthor) {
-                    navigator.navigate(to: SettingsDestinations.sendMail(
-                        to: mail,
-                        subject: subject,
-                        content: contentPreText
-                    ))
+                    NSWorkspace.shared.open(mailtoURL)
                 } leading: {
                     mailIcon.icon()
                 }
             } else {
-                // Send author
                 if let sendMailUrl = Info.Developer.emailUrl {
                     Link(destination: sendMailUrl) {
                         Row(L10n.Settings.feedbakAuthor) {
@@ -89,48 +117,17 @@ struct FeedbackViewRows: View {
                     .buttonStyle(.row)
                 }
             }
-            #elseif os(macOS)
+        }
+        #endif
 
-            if let mail = Info.Developer.email,
-               let appVersion = Info.App.version,
-               let appName = Info.App.name,
-               let appBuild = Info.App.build,
-               let systemVersion = Info.App.osVersion
-            {
-                let contentPreText = "\n\n\n\n\n\n————————————————\nApp: \(appName) \(appVersion) (\(appBuild))\nDevice: \(systemVersion)\nLocale: \(Info.App.localeIdentifier ?? "Not init")"
-                let subject = "Feedback"
-
-                let encodedSubject = subject.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
-                let encodedBody = contentPreText.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
-
-                if let mailtoURL = URL(string: "mailto:\(mail)?subject=\(encodedSubject)&body=\(encodedBody)") {
-                    Row(L10n.Settings.feedbakAuthor) {
-                        NSWorkspace.shared.open(mailtoURL)
-                    } leading: {
-                        mailIcon.icon()
-                    }
-                } else {
-                    if let sendMailUrl = Info.Developer.emailUrl {
-                        Link(destination: sendMailUrl) {
-                            Row(L10n.Settings.feedbakAuthor) {
-                                mailIcon.icon()
-                            }
-                        }
-                        .buttonStyle(.row)
-                    }
+        // Telegramm chat
+        if let telegramChatUrl = Info.App.telegramChatUrl, let id = Info.App.telegramChatId, !id.isEmpty {
+            Link(destination: telegramChatUrl) {
+                Row(L10n.Settings.telegramChat) {
+                    chatIcon.icon()
                 }
             }
-            #endif
-
-            // Telegramm chat
-            if let telegramChatUrl = Info.App.telegramChatUrl, let id = Info.App.telegramChatId, !id.isEmpty {
-                Link(destination: telegramChatUrl) {
-                    Row(L10n.Settings.telegramChat) {
-                        chatIcon.icon()
-                    }
-                }
-                .buttonStyle(.row)
-            }
+            .buttonStyle(.row)
         }
     }
 

@@ -40,7 +40,19 @@ public struct AboutView: View {
     }
 
     private var imagePlaceholderHeight: CGFloat? {
-        screenWidth > 0 ? screenWidth / 1.16 : nil
+        screenWidth > 0 ? imageHeight : nil
+    }
+
+    private var imageHeight: CGFloat {
+        screenWidth > 0 ? min(screenWidth / 1.16, 420) : 300
+    }
+
+    private var imageScale: CGFloat {
+        isLargeScreen ? 0.9 : 1.4
+    }
+
+    private var coverHeight: CGFloat {
+        imageHeight * max(1, (1 + imageScale) / 2)
     }
 
     var oppacity: CGFloat {
@@ -62,22 +74,23 @@ public struct AboutView: View {
     }
 
     public var body: some View {
-        #if os(iOS)
-        NavigationLayoutView(L10n.Settings.about) {
+        NavigationCoverLayout(L10n.Settings.about, coverHeight: coverHeight) {
             list
-                .surfaceContentRowMargins()
-                .task {
-                    await viewModel.fetchApps()
-                }
+        } cover: {
+            image
+                .frame(height: imageHeight)
+                .frame(maxHeight: .infinity, alignment: .top)
+        } contentBackground: {
+            Color.backgroundSecondary
         } background: {
             Color.backgroundSecondary
         }
+        .listLayoutStyle(.insetGrouped)
         .readSize { screenWidth = $0.width }
-
-        #else
-        list
-            .navigationTitle(L10n.Settings.about)
-            .readSize { screenWidth = $0.width }
+        #if os(iOS)
+        .task {
+            await viewModel.fetchApps()
+        }
         #endif
     }
 
@@ -166,143 +179,142 @@ public struct AboutView: View {
         .padding(.bottom, 16)
     }
 
+    @ViewBuilder
     var list: some View {
-        VStack(spacing: .zero) {
-            image
-                .padding(.top, isLargeScreen ? -70 : 0)
+        Section {
+            VStack(spacing: .zero) {
+                if isLargeScreen {
+                    HStack(spacing: .xxSmall) {
+                        Image.Brands.Oversize.fill
+                            .resizable()
+                            .renderingMode(.template)
+                            .foregroundColor(Color.onSurfacePrimary)
+                            .frame(width: 32, height: 32)
 
-            if isLargeScreen {
-                HStack(spacing: .xxSmall) {
-                    Image.Brands.Oversize.fill
-                        .resizable()
-                        .renderingMode(.template)
-                        .foregroundColor(Color.onSurfacePrimary)
-                        .frame(width: 32, height: 32)
+                        Resource.overszieTextLogo
+                            .renderingMode(.template)
+                            .foregroundColor(Color.onSurfacePrimary)
+                    }
+                    .padding(.bottom, .xSmall)
 
-                    Resource.overszieTextLogo
-                        .renderingMode(.template)
-                        .foregroundColor(Color.onSurfacePrimary)
+                } else {
+                    VStack(spacing: .xxSmall) {
+                        Image.Brands.Oversize.fill
+                            .resizable()
+                            .renderingMode(.template)
+                            .foregroundColor(Color.onSurfacePrimary)
+                            .frame(width: 48, height: 48)
+
+                        Resource.overszieTextLogo
+                            .renderingMode(.template)
+                            .foregroundColor(Color.onSurfacePrimary)
+                    }
+                    .padding(.top, .medium)
+                    .padding(.bottom, .medium)
                 }
-                .padding(.top, -40)
-                .padding(.bottom, .xSmall)
 
-            } else {
-                VStack(spacing: .xxSmall) {
-                    Image.Brands.Oversize.fill
-                        .resizable()
-                        .renderingMode(.template)
-                        .foregroundColor(Color.onSurfacePrimary)
-                        .frame(width: 48, height: 48)
+                Text("The Oversize project is made with love and attention to the design of the forces of only one person")
+                    .title3(.semibold)
+                    .foregroundColor(.onBackgroundPrimary)
+                    .padding(.horizontal, isLargeScreen ? 72 : 52)
+                    .padding(.bottom, .large)
+                    .multilineTextAlignment(.center)
 
-                    Resource.overszieTextLogo
-                        .renderingMode(.template)
-                        .foregroundColor(Color.onSurfacePrimary)
+                soclal
+                    .padding(.bottom, .small)
+            }
+        }
+        .sectionBackgroundStyle(.plain)
+
+        Section {
+            if let reviewUrl = Info.App.appStoreReviewUrl, let id = Info.App.appStoreId, !id.isEmpty, let appName = Info.App.name {
+                Link(destination: reviewUrl) {
+                    Row("Rate \(appName) on App Store") {
+                        rateSettingsIcon.icon()
+                    }
                 }
-                .padding(.top, 42)
-                .padding(.bottom, .medium)
+                .buttonStyle(.row)
             }
 
-            Text("The Oversize project is made with love and attention to the design of the forces of only one person")
-                .title3(.semibold)
-                .foregroundColor(.onBackgroundPrimary)
-                .padding(.horizontal, isLargeScreen ? 72 : 52)
-                .padding(.bottom, .large)
-                .multilineTextAlignment(.center)
+            #if os(iOS)
+            if MFMailComposeViewController.canSendMail(),
+               let mail = Info.Developer.email,
+               let appVersion = Info.App.version,
+               let appName = Info.App.name,
+               let device = Info.App.device,
+               let appBuild = Info.App.build,
+               let systemVersion = Info.App.osVersion
+            {
+                let contentPreText = "\n\n\n\n\n\n————————————————\nApp: \(appName) \(appVersion) (\(appBuild))\nDevice: \(device), \(systemVersion)\nLocale: \(Info.App.localeIdentifier ?? "Not init")"
+                let subject = "Feedback"
 
-            soclal
-                .padding(.bottom, .small)
+                Row(L10n.About.suggestIdea) {
+                    isShowMail.toggle()
+                } leading: {
+                    ideaSettingsIcon.icon()
+                }
 
-            SectionView {
-                VStack(spacing: .zero) {
-                    if let reviewUrl = Info.App.appStoreReviewUrl, let id = Info.App.appStoreId, !id.isEmpty, let appName = Info.App.name {
-                        Link(destination: reviewUrl) {
-                            Row("Rate \(appName) on App Store") {
-                                rateSettingsIcon.icon()
-                            }
-                        }
-                        .buttonStyle(.row)
-                    }
-
-                    #if os(iOS)
-                    if MFMailComposeViewController.canSendMail(),
-                       let mail = Info.Developer.email,
-                       let appVersion = Info.App.version,
-                       let appName = Info.App.name,
-                       let device = Info.App.device,
-                       let appBuild = Info.App.build,
-                       let systemVersion = Info.App.osVersion
-                    {
-                        let contentPreText = "\n\n\n\n\n\n————————————————\nApp: \(appName) \(appVersion) (\(appBuild))\nDevice: \(device), \(systemVersion)\nLocale: \(Info.App.localeIdentifier ?? "Not init")"
-                        let subject = "Feedback"
-
-                        Row(L10n.About.suggestIdea) {
-                            isShowMail.toggle()
-                        } leading: {
-                            ideaSettingsIcon.icon()
-                        }
-
-                        .buttonStyle(.row)
-                        .sheet(isPresented: $isShowMail) {
-                            MailView(to: mail, subject: subject, content: contentPreText)
-                        }
-                    }
-                    #endif
-
-                    #if os(iOS)
-                    if let shareUrl = Info.App.appStoreUrl, let id = Info.App.appStoreId, !id.isEmpty {
-                        Row(L10n.Settings.shareApplication) {
-                            isSharePresented.toggle()
-                        } leading: {
-                            shareSettingsIcon.icon()
-                        }
-                        .sheet(isPresented: $isSharePresented) {
-                            ActivityViewController(activityItems: [shareUrl])
-                                .presentationDetents([.medium, .large])
-                        }
-                    }
-                    #endif
+                .buttonStyle(.row)
+                .sheet(isPresented: $isShowMail) {
+                    MailView(to: mail, subject: subject, content: contentPreText)
                 }
             }
+            #endif
 
-            SectionView {
-                VStack(spacing: .zero) {
-                    HStack {
-                        Text(L10n.About.otherApplications.uppercased())
-                            .caption(true)
-                            .foregroundColor(.onSurfaceSecondary)
-                            .padding(.top, 12)
-                            .padding(.leading, 26)
-                            .padding(.bottom, 18)
-                        Spacer()
-                    }
-
-                    appLinks()
+            #if os(iOS)
+            if let shareUrl = Info.App.appStoreUrl, let id = Info.App.appStoreId, !id.isEmpty {
+                Row(L10n.Settings.shareApplication) {
+                    isSharePresented.toggle()
+                } leading: {
+                    shareSettingsIcon.icon()
+                }
+                .sheet(isPresented: $isSharePresented) {
+                    ActivityViewController(activityItems: [shareUrl])
+                        .presentationDetents([.medium, .large])
                 }
             }
+            #endif
+        }
 
-            SectionView {
-                VStack(spacing: .zero) {
-                    Row("Our open resources") {
-                        navigator.navigate(to: SettingsDestinations.ourResources)
-                    }
-                    .navigatable()
+        Section {
+            VStack(spacing: .zero) {
+                HStack {
+                    Text(L10n.About.otherApplications.uppercased())
+                        .caption(true)
+                        .foregroundColor(.onSurfaceSecondary)
+                        .padding(.top, 12)
+                        .padding(.leading, 26)
+                        .padding(.bottom, 18)
+                    Spacer()
+                }
 
-                    if let privacyUrl = Info.App.privacyPolicyUrl {
-                        Row(L10n.Store.privacyPolicy) {
-                            navigator.navigate(to: SettingsDestinations.webView(url: privacyUrl))
-                        }
-                    }
+                appLinks()
+            }
+        }
 
-                    if let termsOfUde = Info.App.termsOfUseUrl {
-                        Row(L10n.Store.termsOfUse) {
-                            navigator.navigate(to: SettingsDestinations.webView(url: termsOfUde))
-                        }
-                    }
+        Section {
+            Row("Our open resources") {
+                navigator.navigate(to: SettingsDestinations.ourResources)
+            }
+            .navigatable()
+
+            if let privacyUrl = Info.App.privacyPolicyUrl {
+                Row(L10n.Store.privacyPolicy) {
+                    navigator.navigate(to: SettingsDestinations.webView(url: privacyUrl))
                 }
             }
 
+            if let termsOfUde = Info.App.termsOfUseUrl {
+                Row(L10n.Store.termsOfUse) {
+                    navigator.navigate(to: SettingsDestinations.webView(url: termsOfUde))
+                }
+            }
+        }
+
+        Section {
             footer
         }
+        .sectionBackgroundStyle(.plain)
     }
 
     private var soclal: some View {
@@ -466,7 +478,7 @@ public struct AboutView: View {
                     }
                     .offset(y: -(offset * -0.04))
                 }
-                .scaleEffect(isLargeScreen ? 0.9 : 1.4)
+                .scaleEffect(imageScale)
                 .opacity(isLargeScreen ? 1 : oppacity)
             }
         }

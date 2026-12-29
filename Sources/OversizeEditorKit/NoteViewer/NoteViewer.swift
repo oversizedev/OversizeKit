@@ -24,7 +24,7 @@ public struct NoteViewer: View {
     }
 
     public var body: some View {
-        LayoutView(title) {
+        Layout(title) {
             Group {
                 if let content {
                     Text(content)

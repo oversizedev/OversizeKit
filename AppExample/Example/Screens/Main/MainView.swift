@@ -10,26 +10,20 @@ import SwiftUI
 
 struct MainView: View {
     var body: some View {
-        ScrollView {
-            VStack(spacing: .small) {
+        Layout(RootTab.main.title) {
+            Section {
                 NoticeListView()
 
                 AdView()
-
-                SectionView("Launcher") {
-                    VStack(spacing: .zero) {
-                        Row("Onboarding, lockscreen, paywall and rate prompts are presented by Launcher before this screen becomes reachable")
-                            .multilineTextAlignment(.leading)
-                    }
-                }
-                .sectionContentCompactRowMargins()
             }
-            .paddingContent(.horizontal)
+            .sectionBackgroundStyle(.plain)
+
+            Section("Launcher") {
+                Row("Onboarding, lockscreen, paywall and rate prompts are presented by Launcher before this screen becomes reachable")
+                    .multilineTextAlignment(.leading)
+            }
         }
-        .background {
-            Color.backgroundSecondary.ignoresSafeArea()
-        }
-        .navigationTitle(RootTab.main.title)
+        .listLayoutStyle(.insetGrouped)
         .accessibilityIdentifier(AccessibilityIdentifier.screen)
     }
 }

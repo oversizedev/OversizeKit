@@ -44,7 +44,7 @@ public extension SettingsNavigationStack where HeadSection == EmptyView {
         Row("App settings") {} leading: {
             Image(systemName: "gearshape")
         }
-        .rowArrow()
+        .navigatable()
         .buttonStyle(.row)
     }
 }

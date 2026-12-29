@@ -20,78 +20,75 @@ public struct SupportView: View {
     public init() {}
 
     public var body: some View {
-        NavigationLayoutView(L10n.Settings.supportSection) {
-            VStack(spacing: .large) {
-                help
+        NavigationLayout(L10n.Settings.supportSection) {
+            help
 
-                hero
-                    .padding(.bottom, .medium)
-            }
-        } background: {
-            Color.backgroundSecondary
+            hero
         }
+        .listLayoutStyle(.insetGrouped)
         .toolbarTitleDisplayMode(.inline)
     }
 
     private var hero: some View {
-        Illustration.Objects.search
-            .resizable()
-            .scaledToFit()
-            .frame(width: 156, height: 156)
+        Section {
+            Illustration.Objects.search
+                .resizable()
+                .scaledToFit()
+                .frame(width: 156, height: 156)
+                .padding(.vertical, .medium)
+        }
+        .sectionBackgroundStyle(.plain)
     }
 
     private var help: some View {
-        SectionView {
-            VStack(alignment: .leading) {
-                #if os(iOS)
-                if MFMailComposeViewController.canSendMail(),
-                   let mail = Info.Developer.email,
-                   let appVersion = Info.App.version,
-                   let appName = Info.App.name,
-                   let device = Info.App.device,
-                   let appBuild = Info.App.build,
-                   let systemVersion = Info.App.osVersion
-                {
-                    let contentPreText = "\n\n\n\n\n\n————————————————\nApp: \(appName) \(appVersion) (\(appBuild))\nDevice: \(device), \(systemVersion)\nLocale: \(Info.App.localeIdentifier ?? "Not init")"
-                    let subject = "Support"
+        Section {
+            #if os(iOS)
+            if MFMailComposeViewController.canSendMail(),
+               let mail = Info.Developer.email,
+               let appVersion = Info.App.version,
+               let appName = Info.App.name,
+               let device = Info.App.device,
+               let appBuild = Info.App.build,
+               let systemVersion = Info.App.osVersion
+            {
+                let contentPreText = "\n\n\n\n\n\n————————————————\nApp: \(appName) \(appVersion) (\(appBuild))\nDevice: \(device), \(systemVersion)\nLocale: \(Info.App.localeIdentifier ?? "Not init")"
+                let subject = "Support"
 
-                    Row("Contact Us") {
-                        navigator.navigate(
-                            to: SettingsDestinations.sendMail(
-                                to: mail,
-                                subject: subject,
-                                content: contentPreText
-                            )
+                Row("Contact Us") {
+                    navigator.navigate(
+                        to: SettingsDestinations.sendMail(
+                            to: mail,
+                            subject: subject,
+                            content: contentPreText
                         )
+                    )
 
-                    } leading: {
-                        mailIcon.icon()
-                    }
-                } else {
-                    // Send author
-                    if let sendMailUrl = Info.Developer.emailUrl {
-                        Link(destination: sendMailUrl) {
-                            Row("Contact Us") {
-                                mailIcon.icon()
-                            }
-                        }
-                        .buttonStyle(.row)
-                    }
+                } leading: {
+                    mailIcon.icon()
                 }
-                #endif
-
-                // Telegramm chat
-                if let telegramChatUrl = Info.App.telegramChatUrl, let id = Info.App.telegramChatId, !id.isEmpty {
-                    Link(destination: telegramChatUrl) {
-                        Row(L10n.Settings.telegramChat) {
-                            chatIcon.icon()
+            } else {
+                // Send author
+                if let sendMailUrl = Info.Developer.emailUrl {
+                    Link(destination: sendMailUrl) {
+                        Row("Contact Us") {
+                            mailIcon.icon()
                         }
                     }
                     .buttonStyle(.row)
                 }
             }
+            #endif
+
+            // Telegramm chat
+            if let telegramChatUrl = Info.App.telegramChatUrl, let id = Info.App.telegramChatId, !id.isEmpty {
+                Link(destination: telegramChatUrl) {
+                    Row(L10n.Settings.telegramChat) {
+                        chatIcon.icon()
+                    }
+                }
+                .buttonStyle(.row)
+            }
         }
-        .sectionContentCompactRowMargins()
     }
 
     var heartIcon: Image {

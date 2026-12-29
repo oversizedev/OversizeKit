@@ -15,10 +15,8 @@ public struct AppUpdatesView: ViewProtocol {
     @Environment(\.navigator) var navigator
 
     public var body: some View {
-        NavigationListLayoutView("What's New") {
+        NavigationListLayout("What's New") {
             content
-        } background: {
-            Color.backgroundSecondary
         }
         .listLayoutStyle(.insetGrouped)
         .toolbarTitleDisplayMode(.inline)
@@ -40,12 +38,10 @@ public struct AppUpdatesView: ViewProtocol {
 
     private var placeholder: some View {
         ListSection {
-            VStack(spacing: .zero) {
-                ForEach(0 ..< 3, id: \.self) { _ in
-                    AppUpdatesPlaceholderRow()
-                        .redacted(reason: .placeholder)
-                        .disabled(true)
-                }
+            ForEach(0 ..< 3, id: \.self) { _ in
+                AppUpdatesPlaceholderRow()
+                    .redacted(reason: .placeholder)
+                    .disabled(true)
             }
         }
     }

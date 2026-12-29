@@ -22,67 +22,61 @@ struct EditorKitDemoView: View {
     @State private var isShowSystemFontPicker = false
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: .small) {
-                SectionView("Note") {
-                    NoteEditor("Note", text: $note)
-                        .frame(minHeight: 160)
-                }
-
-                SectionView("Rich text") {
-                    RichTextEditor("Rich text", text: $richText)
-                        .frame(minHeight: 200)
-                }
-
-                SectionView("Link") {
-                    URLEditor("Link", url: $link) {
-                        EmptyView()
-                    }
-                }
-
-                SectionView("Screens") {
-                    VStack(spacing: .zero) {
-                        Row("Note viewer") {
-                            isShowNoteViewer = true
-                        } leading: {
-                            Image(systemName: "doc.text")
-                        }
-                        .navigatable()
-                        .buttonStyle(.row)
-
-                        Row("Text style") {
-                            isShowTextStylePicker = true
-                        } leading: {
-                            Image(systemName: "textformat.size")
-                        }
-                        .navigatable()
-                        .buttonStyle(.row)
-
-                        Row("Font", subtitle: fontName) {
-                            isShowFontPicker = true
-                        } leading: {
-                            Image(systemName: "textformat")
-                        }
-                        .navigatable()
-                        .buttonStyle(.row)
-
-                        Row("System font") {
-                            isShowSystemFontPicker = true
-                        } leading: {
-                            Image(systemName: "character")
-                        }
-                        .navigatable()
-                        .buttonStyle(.row)
-                    }
-                }
-                .sectionContentCompactRowMargins()
+        Layout("Editor") {
+            Section("Note") {
+                NoteEditor("Note", text: $note)
+                    .frame(minHeight: 160)
+                    .padding(.medium)
             }
-            .paddingContent(.horizontal)
+
+            Section("Rich text") {
+                RichTextEditor("Rich text", text: $richText)
+                    .frame(minHeight: 200)
+                    .padding(.medium)
+            }
+
+            Section("Link") {
+                URLEditor("Link", url: $link) {
+                    EmptyView()
+                }
+                .padding(.medium)
+            }
+
+            Section("Screens") {
+                Row("Note viewer") {
+                    isShowNoteViewer = true
+                } leading: {
+                    Image(systemName: "doc.text")
+                }
+                .navigatable()
+                .buttonStyle(.row)
+
+                Row("Text style") {
+                    isShowTextStylePicker = true
+                } leading: {
+                    Image(systemName: "textformat.size")
+                }
+                .navigatable()
+                .buttonStyle(.row)
+
+                Row("Font", subtitle: fontName) {
+                    isShowFontPicker = true
+                } leading: {
+                    Image(systemName: "textformat")
+                }
+                .navigatable()
+                .buttonStyle(.row)
+
+                Row("System font") {
+                    isShowSystemFontPicker = true
+                } leading: {
+                    Image(systemName: "character")
+                }
+                .navigatable()
+                .buttonStyle(.row)
+            }
         }
-        .background {
-            Color.backgroundSecondary.ignoresSafeArea()
-        }
-        .navigationTitle("Editor")
+        .listLayoutStyle(.insetGrouped)
         .sheet(isPresented: $isShowNoteViewer) {
             NavigationStack {
                 NoteViewer("Note", text: note)

@@ -23,18 +23,16 @@ public struct ContactsListsView: View {
     }
 
     public var body: some View {
-        LayoutView("Contacts") {
-            Group {
-                switch viewModel.state {
-                case .initial:
-                    placeholder()
-                case .loading:
-                    placeholder()
-                case let .result(data):
-                    content(data: data)
-                case let .error(error):
-                    OversizeUI.ErrorView(error: error)
-                }
+        Layout("Contacts") {
+            switch viewModel.state {
+            case .initial:
+                placeholder()
+            case .loading:
+                placeholder()
+            case let .result(data):
+                content(data: data)
+            case let .error(error):
+                OversizeUI.ErrorView(error: error)
             }
         } background: {
             Color.backgroundSecondary

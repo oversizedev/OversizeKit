@@ -22,72 +22,60 @@ public struct SecuritySettingsView: View {
     public init() {}
 
     public var body: some View {
-        NavigationLayoutView(L10n.Security.title) {
-            iOSSettings
-                .surfaceContentRowMargins()
-        } background: {
-            Color.backgroundSecondary
-        }
-    }
-}
-
-extension SecuritySettingsView {
-    private var iOSSettings: some View {
-        VStack(alignment: .center, spacing: 0) {
+        NavigationLayout(L10n.Security.title) {
             faceID
 
             additionally
         }
+        .listLayoutStyle(.insetGrouped)
     }
 }
 
 extension SecuritySettingsView {
     private var faceID: some View {
-        SectionView(L10n.Settings.entrance) {
-            VStack(spacing: .zero) {
-                if FeatureFlags.secure.faceID.valueOrFalse, biometricService.checkIfBioMetricAvailable() {
-                    Switch(isOn:
-                        Binding(get: {
-                            settingsService.biometricEnabled
-                        }, set: {
-                            biometricChange(state: $0)
-                        })) {
-                            Row(biometricService.biometricType.rawValue) {
-                                Image(systemName: biometricImageName)
-                                    .foregroundColor(Color.onBackgroundPrimary)
-                                    #if os(macOS)
-                                    .font(.system(size: 16, weight: .semibold))
-                                    .frame(width: 24, height: 24, alignment: .center)
-                                    #else
-                                    .font(.system(size: 20, weight: .semibold))
-                                    .frame(width: 24, height: 24, alignment: .center)
-                                    #endif
-                            }
+        Section(L10n.Settings.entrance) {
+            if FeatureFlags.secure.faceID.valueOrFalse, biometricService.checkIfBioMetricAvailable() {
+                Switch(isOn:
+                    Binding(get: {
+                        settingsService.biometricEnabled
+                    }, set: {
+                        biometricChange(state: $0)
+                    })) {
+                        Row(biometricService.biometricType.rawValue) {
+                            Image(systemName: biometricImageName)
+                                .foregroundColor(Color.onBackgroundPrimary)
+                                #if os(macOS)
+                                .font(.system(size: 16, weight: .semibold))
+                                .frame(width: 24, height: 24, alignment: .center)
+                                #else
+                                .font(.system(size: 20, weight: .semibold))
+                                .frame(width: 24, height: 24, alignment: .center)
+                                #endif
                         }
-                }
-
-                if FeatureFlags.secure.lookscreen.valueOrFalse {
-                    Switch(isOn:
-                        Binding(get: {
-                            settingsService.pinCodeEnabled
-                        }, set: {
-                            if settingsService.isSetPinCode() {
-                                settingsService.pinCodeEnabled = $0
-                            } else {
-                                navigator.navigate(to: SettingsDestinations.setPINCode)
-                            }
-                        })) {
-                            Row(L10n.Security.pinCode) {
-                                Image.Security.lock.icon()
-                            }
-                        }
-
-                    if settingsService.isSetPinCode() {
-                        Row(L10n.Security.changePINCode) {
-                            navigator.navigate(to: SettingsDestinations.updatePINCode)
-                        }
-                        .navigatable()
                     }
+            }
+
+            if FeatureFlags.secure.lookscreen.valueOrFalse {
+                Switch(isOn:
+                    Binding(get: {
+                        settingsService.pinCodeEnabled
+                    }, set: {
+                        if settingsService.isSetPinCode() {
+                            settingsService.pinCodeEnabled = $0
+                        } else {
+                            navigator.navigate(to: SettingsDestinations.setPINCode)
+                        }
+                    })) {
+                        Row(L10n.Security.pinCode) {
+                            Image.Security.lock.icon()
+                        }
+                    }
+
+                if settingsService.isSetPinCode() {
+                    Row(L10n.Security.changePINCode) {
+                        navigator.navigate(to: SettingsDestinations.updatePINCode)
+                    }
+                    .navigatable()
                 }
             }
         }
@@ -100,8 +88,7 @@ extension SecuritySettingsView {
     }
 
     private var additionally: some View {
-        SectionView(L10n.Settings.additionally) {
-            VStack(spacing: .zero) {
+        Section(L10n.Settings.additionally) {
 //                if FeatureFlags.secure.lockscreen.valueOrFalse {
 //                    Row(L10n.Security.inactiveAskPassword, trallingType: .toggle(isOn: $settingsStore.askPasswordWhenInactiveEnabend))
 //                }
@@ -132,44 +119,43 @@ extension SecuritySettingsView {
 //                    Row(L10n.Security.facedownLock, trallingType: .toggle(isOn: $settingsStore.lookScreenDownEnabend))
 //                }
 //
-                if FeatureFlags.secure.blurMinimize.valueOrFalse {
-                    Switch(isOn: $settingsService.blurMinimizeEnabled) {
-                        Row(L10n.Security.blurMinimize)
-                            .premium()
-                    }
-                    .onPremiumTap()
+            if FeatureFlags.secure.blurMinimize.valueOrFalse {
+                Switch(isOn: $settingsService.blurMinimizeEnabled) {
+                    Row(L10n.Security.blurMinimize)
+                        .premium()
                 }
+                .onPremiumTap()
+            }
 
-                if FeatureFlags.secure.lookscreen.valueOrFalse {
-                    Switch(isOn: $settingsService.fastEnter) {
-                        Row("Fast enter")
-                    }
+            if FeatureFlags.secure.lookscreen.valueOrFalse {
+                Switch(isOn: $settingsService.fastEnter) {
+                    Row("Fast enter")
                 }
-                if settingsService.fastEnter {
-                    Row("Time to enter", trailing: {
-                        Picker("", selection: $settingsService.appLockTimeout) {
-                            ForEach(0 ..< min.count, id: \.self) { // Non-constant range: argument must be an integer literal
-                                let min = Int(self.min[$0] / 60)
+            }
+            if settingsService.fastEnter {
+                Row("Time to enter", trailing: {
+                    Picker("", selection: $settingsService.appLockTimeout) {
+                        ForEach(0 ..< min.count, id: \.self) { // Non-constant range: argument must be an integer literal
+                            let min = Int(self.min[$0] / 60)
 
-                                Text("\(min) \(OversizeLocalizable.L10n.Time.mins)")
-                                    .tag(self.min[$0])
-                            }
+                            Text("\(min) \(OversizeLocalizable.L10n.Time.mins)")
+                                .tag(self.min[$0])
                         }
-                        #if !os(macOS)
-                        .pickerStyle(.navigationLink)
-                        #endif
-                        .labelsHidden()
-                        .clipped()
-                    })
-                    .navigatable()
-                }
+                    }
+                    #if !os(macOS)
+                    .pickerStyle(.navigationLink)
+                    #endif
+                    .labelsHidden()
+                    .clipped()
+                })
+                .navigatable()
+            }
 
 //                    if FeatureFlags.secure.lockscreen.valueOrFalse {
 //                        Row(L10n.Security.authHistory, trallingType: .toggle(isOn: $settingsService.authHistoryEnabend))
 //                            .premium()
 //                            .onPremiumTap()
 //                    }
-            }
         }
     }
 

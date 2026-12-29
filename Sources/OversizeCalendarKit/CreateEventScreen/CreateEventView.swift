@@ -30,7 +30,7 @@ public struct CreateEventView: View {
     }
 
     public var body: some View {
-        LayoutView {
+        Layout {
             content
         }
         #if os(iOS)

@@ -25,49 +25,42 @@ struct CalendarKitDemoView: View {
     private let eventStore = EKEventStore()
 
     var body: some View {
-        ScrollView {
-            SectionView("Screens") {
-                VStack(spacing: .zero) {
-                    Row("Create event") {
-                        isShowCreateEvent = true
-                    } leading: {
-                        Image(systemName: "calendar.badge.plus")
-                    }
-                    .navigatable()
-                    .buttonStyle(.row)
-
-                    Row("Calendar", subtitle: calendar?.title) {
-                        isShowCalendarPicker = true
-                    } leading: {
-                        Image(systemName: "calendar")
-                    }
-                    .navigatable()
-                    .buttonStyle(.row)
-
-                    Row("Repeat", subtitle: repeatRule.title) {
-                        isShowRepeatPicker = true
-                    } leading: {
-                        Image(systemName: "repeat")
-                    }
-                    .navigatable()
-                    .buttonStyle(.row)
-
-                    Row("Alarm", subtitle: alarms.first?.title) {
-                        isShowAlarmPicker = true
-                    } leading: {
-                        Image(systemName: "bell")
-                    }
-                    .navigatable()
-                    .buttonStyle(.row)
+        Layout("Calendar") {
+            Section("Screens") {
+                Row("Create event") {
+                    isShowCreateEvent = true
+                } leading: {
+                    Image(systemName: "calendar.badge.plus")
                 }
+                .navigatable()
+                .buttonStyle(.row)
+
+                Row("Calendar", subtitle: calendar?.title) {
+                    isShowCalendarPicker = true
+                } leading: {
+                    Image(systemName: "calendar")
+                }
+                .navigatable()
+                .buttonStyle(.row)
+
+                Row("Repeat", subtitle: repeatRule.title) {
+                    isShowRepeatPicker = true
+                } leading: {
+                    Image(systemName: "repeat")
+                }
+                .navigatable()
+                .buttonStyle(.row)
+
+                Row("Alarm", subtitle: alarms.first?.title) {
+                    isShowAlarmPicker = true
+                } leading: {
+                    Image(systemName: "bell")
+                }
+                .navigatable()
+                .buttonStyle(.row)
             }
-            .sectionContentCompactRowMargins()
-            .paddingContent(.horizontal)
         }
-        .background {
-            Color.backgroundSecondary.ignoresSafeArea()
-        }
-        .navigationTitle("Calendar")
+        .listLayoutStyle(.insetGrouped)
         .task {
             await loadCalendars()
         }

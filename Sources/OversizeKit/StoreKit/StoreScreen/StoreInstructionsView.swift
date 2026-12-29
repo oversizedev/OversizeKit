@@ -32,7 +32,7 @@ public struct StoreInstructionsView: View {
     public var body: some View {
         ScrollViewReader { value in
             #if os(iOS) || os(macOS)
-            NavigationLayoutView(onScroll: handleOffset) {
+            NavigationLayout(onScroll: handleOffset) {
                 Group {
                     switch viewModel.state {
                     case .idle, .loading:
@@ -127,8 +127,8 @@ public struct StoreInstructionsView: View {
         #endif
     }
 
-    func handleOffset(_ scrollOffset: CGPoint, visibleHeaderRatio _: CGFloat) {
-        offset = -scrollOffset.y
+    func handleOffset(_ scrollOffset: CGFloat, visibleHeaderRatio _: CGFloat) {
+        offset = scrollOffset
     }
 
     private func contentPlaceholder() -> some View {

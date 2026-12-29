@@ -46,29 +46,24 @@ struct MediaKitDemoView: View {
     ]
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: .small) {
-                fields
+        Layout("Media") {
+            fields
 
-                screens
+            screens
 
-                #if os(iOS)
-                SectionView("Grid") {
-                    ImageGridView(demoImages, columnCount: $gridColumnCount, itemOverlay: { _, _ in
-                        EmptyView()
-                    }, tapAction: { index in
-                        overlaySelection = index
-                        isShowPhotoOverlay = true
-                    })
-                }
-                #endif
+            #if os(iOS)
+            Section("Grid") {
+                ImageGridView(demoImages, columnCount: $gridColumnCount, itemOverlay: { _, _ in
+                    EmptyView()
+                }, tapAction: { index in
+                    overlaySelection = index
+                    isShowPhotoOverlay = true
+                })
+                .padding(.medium)
             }
-            .paddingContent(.horizontal)
+            #endif
         }
-        .background {
-            Color.backgroundSecondary.ignoresSafeArea()
-        }
-        .navigationTitle("Media")
+        .listLayoutStyle(.insetGrouped)
         .sheet(isPresented: $isShowEmojiPicker) {
             NavigationStack {
                 EmojiPicker("Emoji", emojis: emojis, selection: $emoji)
@@ -121,7 +116,7 @@ struct MediaKitDemoView: View {
     }
 
     private var fields: some View {
-        SectionView("Fields") {
+        Section("Fields") {
             VStack(spacing: .small) {
                 EmojiField("Icon", emojis: emojis, selection: $emoji)
                     .iconPickerStyle(.circle)
@@ -140,81 +135,79 @@ struct MediaKitDemoView: View {
                 AvatarPicker(avatar: $avatar)
                 #endif
             }
+            .padding(.medium)
         }
     }
 
     private var screens: some View {
-        SectionView("Screens") {
-            VStack(spacing: .zero) {
-                Row("Emoji picker", subtitle: emoji) {
-                    isShowEmojiPicker = true
-                } leading: {
-                    Image(systemName: "face.smiling")
-                }
-                .navigatable()
-                .buttonStyle(.row)
-
-                Row("Gallery") {
-                    isShowGallery = true
-                } leading: {
-                    Image(systemName: "square.grid.2x2")
-                }
-                .navigatable()
-                .buttonStyle(.row)
-
-                #if os(iOS)
-                Row("Slider") {
-                    sliderSelection = 0
-                    isShowSlider = true
-                } leading: {
-                    Image(systemName: "rectangle.stack")
-                }
-                .navigatable()
-                .buttonStyle(.row)
-
-                Row("Photo library") {
-                    isShowPhotoLibraryPicker = true
-                } leading: {
-                    Image(systemName: "photo.on.rectangle")
-                }
-                .navigatable()
-                .buttonStyle(.row)
-
-                Row("Icon picker") {
-                    isShowIconPicker = true
-                } leading: {
-                    Image(systemName: "app")
-                }
-                .navigatable()
-                .buttonStyle(.row)
-
-                Row("Gradient picker") {
-                    isShowGradientPicker = true
-                } leading: {
-                    Image(systemName: "paintbrush")
-                }
-                .navigatable()
-                .buttonStyle(.row)
-
-                Row("File picker", subtitle: file?.lastPathComponent) {
-                    isShowFilePicker = true
-                } leading: {
-                    Image(systemName: "folder")
-                }
-                .navigatable()
-                .buttonStyle(.row)
-
-                Row("Media picker") {
-                    isShowMediaPicker = true
-                } leading: {
-                    Image(systemName: "photo.badge.plus")
-                }
-                .navigatable()
-                .buttonStyle(.row)
-                #endif
+        Section("Screens") {
+            Row("Emoji picker", subtitle: emoji) {
+                isShowEmojiPicker = true
+            } leading: {
+                Image(systemName: "face.smiling")
             }
+            .navigatable()
+            .buttonStyle(.row)
+
+            Row("Gallery") {
+                isShowGallery = true
+            } leading: {
+                Image(systemName: "square.grid.2x2")
+            }
+            .navigatable()
+            .buttonStyle(.row)
+
+            #if os(iOS)
+            Row("Slider") {
+                sliderSelection = 0
+                isShowSlider = true
+            } leading: {
+                Image(systemName: "rectangle.stack")
+            }
+            .navigatable()
+            .buttonStyle(.row)
+
+            Row("Photo library") {
+                isShowPhotoLibraryPicker = true
+            } leading: {
+                Image(systemName: "photo.on.rectangle")
+            }
+            .navigatable()
+            .buttonStyle(.row)
+
+            Row("Icon picker") {
+                isShowIconPicker = true
+            } leading: {
+                Image(systemName: "app")
+            }
+            .navigatable()
+            .buttonStyle(.row)
+
+            Row("Gradient picker") {
+                isShowGradientPicker = true
+            } leading: {
+                Image(systemName: "paintbrush")
+            }
+            .navigatable()
+            .buttonStyle(.row)
+
+            Row("File picker", subtitle: file?.lastPathComponent) {
+                isShowFilePicker = true
+            } leading: {
+                Image(systemName: "folder")
+            }
+            .navigatable()
+            .buttonStyle(.row)
+
+            Row("Media picker") {
+                isShowMediaPicker = true
+            } leading: {
+                Image(systemName: "photo.badge.plus")
+            }
+            .navigatable()
+            .buttonStyle(.row)
+            #endif
         }
-        .sectionContentCompactRowMargins()
     }
 }
 

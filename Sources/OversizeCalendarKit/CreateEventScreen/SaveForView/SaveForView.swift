@@ -19,32 +19,28 @@ public struct SaveForView: View {
     }
 
     public var body: some View {
-        LayoutView("This is repeating event") {
-            SectionView {
-                VStack(spacing: .zero) {
-                    Row("Save for this event only") {
-                        span = .thisEvent
-                        dismiss()
-                    } leading: {
-                        Image.Base.calendar
-                            .renderingMode(.template)
-                            .foregroundStyle(Color.onSurfacePrimary)
-                    }
+        Layout("This is repeating event") {
+            Section {
+                Row("Save for this event only") {
+                    span = .thisEvent
+                    dismiss()
+                } leading: {
+                    Image.Base.calendar
+                        .renderingMode(.template)
+                        .foregroundStyle(Color.onSurfacePrimary)
+                }
 
-                    Row("Save for feature events") {
-                        span = .futureEvents
-                        dismiss()
-                    } leading: {
-                        Image.Base.calendar
-                            .renderingMode(.template)
-                            .foregroundStyle(Color.onSurfacePrimary)
-                    }
+                Row("Save for feature events") {
+                    span = .futureEvents
+                    dismiss()
+                } leading: {
+                    Image.Base.calendar
+                        .renderingMode(.template)
+                        .foregroundStyle(Color.onSurfacePrimary)
                 }
             }
-            .surfaceContentRowMargins()
-        } background: {
-            Color.backgroundSecondary
         }
+        .listLayoutStyle(.insetGrouped)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("Close", systemImage: "xmark", role: .cancel) {

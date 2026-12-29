@@ -185,11 +185,6 @@ private extension View {
     }
 }
 
-// MARK: - Deprecated
-
-@available(*, deprecated, renamed: "PhotoOverlayModifier")
-public typealias PhotoShowViewModifier = PhotoOverlayModifier<EmptyView>
-
 public extension View {
     func photoOverlay(
         isPresent: Binding<Bool>,

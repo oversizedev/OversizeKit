@@ -48,8 +48,8 @@ public struct IconPicker: View {
     #endif
 
     public var body: some View {
-        LayoutView(label) {
-            SectionView {
+        Layout(label) {
+            Section {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 58))]) {
                     ForEach(icons.indices, id: \.self) { index in
                         IconPickerButton(
@@ -63,14 +63,10 @@ public struct IconPicker: View {
                         )
                     }
                 }
+                .padding(.small)
             }
-            .surfaceContentMargins(.small)
-            .surfaceRadius(.regular)
-            .sectionViewStyle(.smallIndent)
-        } background: {
-            Color.backgroundSecondary
         }
-        .navigationTitle(label)
+        .listLayoutStyle(.smallInsetGrouped)
         .toolbarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {

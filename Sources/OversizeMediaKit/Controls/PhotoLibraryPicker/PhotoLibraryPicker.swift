@@ -69,19 +69,19 @@ public struct PhotoLibraryPicker: View {
     }
 
     public var body: some View {
-        LayoutView("") {
+        Layout {
             content()
                 .disabled(isImportingPhotos)
                 .opacity(isImportingPhotos ? 0.6 : 1)
-                .onAppear {
-                    getImages()
-                    isShimmering = true
-                }
-                .onChange(of: selectedAlbum?.localIdentifier) {
-                    galleryImages = []
-                    isShimmering = true
-                    getImages()
-                }
+        }
+        .onAppear {
+            getImages()
+            isShimmering = true
+        }
+        .onChange(of: selectedAlbum?.localIdentifier) {
+            galleryImages = []
+            isShimmering = true
+            getImages()
         }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -400,12 +400,6 @@ public extension PhotoLibraryPicker {
         return view
     }
 }
-
-// MARK: - Deprecated
-
-@available(iOS 17.0, *)
-@available(*, deprecated, renamed: "PhotoLibraryPicker")
-public typealias GalleryPhotoPicker = PhotoLibraryPicker
 
 @available(iOS 17.0, *)
 #Preview("Single selection") {

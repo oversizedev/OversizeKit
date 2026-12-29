@@ -13,44 +13,34 @@ public struct RadiusSettingView: View {
     public init() {}
 
     public var body: some View {
-        NavigationLayoutView("Radius") {
+        NavigationLayout("Radius") {
             settings
-                .surfaceContentRowMargins()
-        } background: {
-            Color.backgroundSecondary
         }
+        .listLayoutStyle(.insetGrouped)
     }
 
     private var settings: some View {
-        VStack(alignment: .center, spacing: 0) {
-            SectionView {
-                VStack(spacing: .zero) {
-                    VStack(spacing: .small) {
-                        #if os(iOS) || os(macOS)
-                        VStack(spacing: .xxSmall) {
-                            HStack {
-                                Text("Size")
-                                    .subheadline()
-                                    .foregroundColor(.onSurfacePrimary)
+        Section {
+            #if os(iOS) || os(macOS)
+            VStack(spacing: .xxSmall) {
+                HStack {
+                    Text("Size")
+                        .subheadline()
+                        .foregroundColor(.onSurfacePrimary)
 
-                                Spacer()
+                    Spacer()
 
-                                Text(String(format: "%.0f", theme.radius) + "  px")
-                                    .subheadline()
-                                    .foregroundColor(.onSurfacePrimary)
-                            }
-
-                            Slider(value: theme.$radius, in: 0 ... 12, step: 4)
-                        }
-                        .padding(.horizontal, Space.medium)
-                        .padding(.bottom, .xxSmall)
-
-                        #endif
-                    }
+                    Text(String(format: "%.0f", theme.radius) + "  px")
+                        .subheadline()
+                        .foregroundColor(.onSurfacePrimary)
                 }
-            }
 
-            Spacer()
+                Slider(value: theme.$radius, in: 0 ... 12, step: 4)
+            }
+            .padding(.horizontal, Space.medium)
+            .padding(.vertical, .xxSmall)
+
+            #endif
         }
     }
 }

@@ -17,12 +17,10 @@ public struct SoundsAndVibrationsSettingsView: View {
     public init() {}
 
     public var body: some View {
-        NavigationLayoutView(title) {
-            iOSSettings
-                .surfaceContentRowMargins()
-        } background: {
-            Color.backgroundSecondary
+        NavigationLayout(title) {
+            soundsAndVibrations
         }
+        .listLayoutStyle(.insetGrouped)
     }
 
     private var title: String {
@@ -39,30 +37,20 @@ public struct SoundsAndVibrationsSettingsView: View {
 }
 
 extension SoundsAndVibrationsSettingsView {
-    private var iOSSettings: some View {
-        VStack(alignment: .center, spacing: 0) {
-            soundsAndVibrations
-        }
-    }
-}
-
-extension SoundsAndVibrationsSettingsView {
     private var soundsAndVibrations: some View {
-        SectionView {
-            VStack(spacing: .zero) {
-                if FeatureFlags.app.sounds.valueOrFalse {
-                    Switch(isOn: $settingsService.soundsEnabled) {
-                        Row(L10n.Settings.sounds) {
-                            Icon(Image.Base.volumeUp)
-                        }
+        Section {
+            if FeatureFlags.app.sounds.valueOrFalse {
+                Switch(isOn: $settingsService.soundsEnabled) {
+                    Row(L10n.Settings.sounds) {
+                        Icon(Image.Base.volumeUp)
                     }
                 }
+            }
 
-                if FeatureFlags.app.vibration.valueOrFalse {
-                    Switch(isOn: $settingsService.vibrationEnabled) {
-                        Row(L10n.Settings.vibration) {
-                            vibrationIcon.icon()
-                        }
+            if FeatureFlags.app.vibration.valueOrFalse {
+                Switch(isOn: $settingsService.vibrationEnabled) {
+                    Row(L10n.Settings.vibration) {
+                        vibrationIcon.icon()
                     }
                 }
             }

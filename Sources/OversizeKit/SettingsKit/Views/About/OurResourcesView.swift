@@ -18,34 +18,30 @@ public struct OurResourcesView: View {
     public init() {}
 
     public var body: some View {
-        NavigationLayoutView("Our open resources") {
+        NavigationLayout("Our open resources") {
             links
-                .surfaceContentRowMargins()
-        } background: {
-            Color.backgroundSecondary
         }
+        .listLayoutStyle(.insetGrouped)
     }
 
     private var links: some View {
-        SectionView {
-            VStack(alignment: .leading, spacing: .zero) {
-                if let gitHubUrl = URL(string: "https://github.com/oversizedev") {
-                    Link(destination: gitHubUrl) {
-                        Row("GitHub Open Source") {
-                            githubIcon.icon()
-                        }
+        Section {
+            if let gitHubUrl = URL(string: "https://github.com/oversizedev") {
+                Link(destination: gitHubUrl) {
+                    Row("GitHub Open Source") {
+                        githubIcon.icon()
                     }
-                    .buttonStyle(.row)
                 }
+                .buttonStyle(.row)
+            }
 
-                if let figmaUrl = URL(string: "https://www.figma.com/@oversizedesign") {
-                    Link(destination: figmaUrl) {
-                        Row("Figma Community") {
-                            figmaIcon.icon()
-                        }
+            if let figmaUrl = URL(string: "https://www.figma.com/@oversizedesign") {
+                Link(destination: figmaUrl) {
+                    Row("Figma Community") {
+                        figmaIcon.icon()
                     }
-                    .buttonStyle(.row)
                 }
+                .buttonStyle(.row)
             }
         }
     }

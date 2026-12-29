@@ -40,7 +40,7 @@ public struct StoreSpecialOfferView: View {
 
     public var body: some View {
         #if os(iOS) || os(macOS)
-        LayoutView(badgeText, onScroll: handleOffset) {
+        Layout(badgeText, onScroll: handleOffset) {
             content
         } background: {
             LinearGradient(
@@ -179,9 +179,8 @@ public struct StoreSpecialOfferView: View {
         }
     }
 
-    func handleOffset(_ scrollOffset: CGPoint, visibleHeaderRatio _: CGFloat) {
-        offset = -scrollOffset.y
-        // visibleRatio = visibleHeaderRatio
+    func handleOffset(_ scrollOffset: CGFloat, visibleHeaderRatio _: CGFloat) {
+        offset = scrollOffset
     }
 
     private func closeOffer() {

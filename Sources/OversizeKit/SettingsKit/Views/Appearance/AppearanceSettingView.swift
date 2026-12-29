@@ -26,49 +26,35 @@ public struct AppearanceSettingView: View {
     public init() {}
 
     public var body: some View {
-        NavigationLayoutView(L10n.Settings.apperance) {
+        NavigationLayout(L10n.Settings.apperance) {
             settings
-                .surfaceContentRowMargins()
-        } background: {
-            Color.backgroundSecondary
         }
-    }
-
-    private var settings: some View {
-        LazyVStack(alignment: .leading, spacing: 0) {
-            appearance
-                .padding(.top, .xxxSmall)
-
-            #if os(iOS)
-            accentColor
-            #endif
-
-            advanded
-
-            #if os(iOS)
-            if UIApplication.shared.supportsAlternateIcons, Info.App.alternateIconNames.isEmpty == false {
-                appIcon
-            }
-            #endif
-        }
+        .listLayoutStyle(.insetGrouped)
         .preferredColorScheme(theme.appearance.colorScheme)
         #if os(iOS)
         .accentColor(theme.accentColor)
-        #elseif os(macOS)
         #endif
     }
 
-    private var macSettings: some View {
-        VStack(alignment: .center, spacing: 0) {
-            advanded
+    @ViewBuilder
+    private var settings: some View {
+        appearance
+
+        #if os(iOS)
+        accentColor
+        #endif
+
+        advanded
+
+        #if os(iOS)
+        if UIApplication.shared.supportsAlternateIcons, Info.App.alternateIconNames.isEmpty == false {
+            appIcon
         }
-        .frame(width: 400, height: 300)
-        .navigationTitle("Appearance")
-        .preferredColorScheme(theme.appearance.colorScheme)
+        #endif
     }
 
     private var appearance: some View {
-        SectionView {
+        Section {
             HStack {
                 ForEach(Appearance.allCases, id: \.self) { appearance in
                     HStack {
@@ -103,7 +89,7 @@ public struct AppearanceSettingView: View {
 
     #if os(iOS)
     private var accentColor: some View {
-        SectionView("Accent color") {
+        Section("Accent color") {
             ColorSelector(selection: theme.$accentColor)
         }
     }
@@ -112,7 +98,7 @@ public struct AppearanceSettingView: View {
 
     #if os(iOS)
     private var appIcon: some View {
-        SectionView("App icon") {
+        Section("App icon") {
             LazyVGrid(columns: columns, spacing: 24) {
                 ForEach(Info.App.alternateIconNames, id: \.self) { iconName in
                     HStack {
@@ -162,44 +148,42 @@ public struct AppearanceSettingView: View {
     #endif
 
     private var advanded: some View {
-        SectionView("Advanced settings") {
-            VStack(spacing: .zero) {
-                Row("Fonts") {
-                    navigator.navigate(to: SettingsDestinations.font)
-                } leading: {
-                    textIcon.icon()
-                }
-                .premium()
-                .navigatable()
-                .onPremiumTap()
-
-                Switch(isOn: theme.$borderApp) {
-                    Row("Borders") {
-                        navigator.navigate(to: SettingsDestinations.border)
-
-                    } leading: {
-                        borderIcon.icon()
-                    }
-                    .premium()
-                }
-                .onPremiumTap()
-                .onChange(of: theme.borderApp) { _, value in
-                    theme.borderSurface = value
-                    theme.borderButtons = value
-                    theme.borderControls = value
-                    theme.borderTextFields = value
-                }
-
-                Row("Radius") {
-                    navigator.navigate(to: SettingsDestinations.radius)
-
-                } leading: {
-                    radiusIcon.icon()
-                }
-                .premium()
-                .navigatable()
-                .onPremiumTap()
+        Section("Advanced settings") {
+            Row("Fonts") {
+                navigator.navigate(to: SettingsDestinations.font)
+            } leading: {
+                textIcon.icon()
             }
+            .premium()
+            .navigatable()
+            .onPremiumTap()
+
+            Switch(isOn: theme.$borderApp) {
+                Row("Borders") {
+                    navigator.navigate(to: SettingsDestinations.border)
+
+                } leading: {
+                    borderIcon.icon()
+                }
+                .premium()
+            }
+            .onPremiumTap()
+            .onChange(of: theme.borderApp) { _, value in
+                theme.borderSurface = value
+                theme.borderButtons = value
+                theme.borderControls = value
+                theme.borderTextFields = value
+            }
+
+            Row("Radius") {
+                navigator.navigate(to: SettingsDestinations.radius)
+
+            } leading: {
+                radiusIcon.icon()
+            }
+            .premium()
+            .navigatable()
+            .onPremiumTap()
         }
     }
 

@@ -26,7 +26,7 @@ public struct GradientPicker: View {
     }
 
     public var body: some View {
-        ListLayoutView("Custom Gradient") {
+        ListLayout("Custom Gradient") {
             ListSection {
                 gradientPreview
                     .listRowInsets(EdgeInsets())

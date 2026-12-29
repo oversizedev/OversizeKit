@@ -12,31 +12,28 @@ struct WebKitDemoView: View {
     @State private var previewSize: CGSize = .zero
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: .small) {
-                SectionView("Field") {
-                    URLPreviewField("Link", url: $url)
-                }
-
-                if let url {
-                    SectionView("Row preview") {
-                        URLFieldPreview(url: url)
-                    }
-
-                    #if os(iOS)
-                    SectionView("Link preview") {
-                        URLPreview(url: url, size: $previewSize)
-                            .frame(height: previewSize.height)
-                    }
-                    #endif
-                }
+        Layout("Web") {
+            Section("Field") {
+                URLPreviewField("Link", url: $url)
+                    .padding(.medium)
             }
-            .paddingContent(.horizontal)
+
+            if let url {
+                Section("Row preview") {
+                    URLFieldPreview(url: url)
+                        .padding(.medium)
+                }
+
+                #if os(iOS)
+                Section("Link preview") {
+                    URLPreview(url: url, size: $previewSize)
+                        .frame(height: previewSize.height)
+                        .padding(.medium)
+                }
+                #endif
+            }
         }
-        .background {
-            Color.backgroundSecondary.ignoresSafeArea()
-        }
-        .navigationTitle("Web")
+        .listLayoutStyle(.insetGrouped)
     }
 }
 

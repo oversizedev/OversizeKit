@@ -27,7 +27,7 @@ public struct FontPicker: View {
     }
 
     public var body: some View {
-        ListLayoutView("Font") {
+        ListLayout("Font") {
             if !viewModel.isSearching {
                 RecentFontsSectionView(
                     selectedFontName: $selectedFontName,

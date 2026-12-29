@@ -13,84 +13,72 @@ public struct BorderSettingView: View {
     public init() {}
 
     public var body: some View {
-        NavigationLayoutView("Borders in app") {
+        NavigationLayout("Borders in app") {
             settings
-                .surfaceContentRowMargins()
-        } background: {
-            Color.backgroundSecondary
         }
+        .listLayoutStyle(.insetGrouped)
     }
 
     private var settings: some View {
-        VStack(alignment: .center, spacing: 0) {
-            SectionView {
-                VStack(spacing: .zero) {
-                    Toggle("Borders in app", isOn: theme.$borderApp)
-                        .onChange(of: theme.borderApp) { _, value in
-                            theme.borderSurface = value
-                            theme.borderButtons = value
-                            theme.borderControls = value
-                            theme.borderTextFields = value
-                        }
-                        .headline()
-                        .foregroundColor(.onSurfacePrimary)
-                        .padding(.horizontal, .medium)
-                        .padding(.vertical, .small)
+        Section {
+            Toggle("Borders in app", isOn: theme.$borderApp)
+                .onChange(of: theme.borderApp) { _, value in
+                    theme.borderSurface = value
+                    theme.borderButtons = value
+                    theme.borderControls = value
+                    theme.borderTextFields = value
+                }
+                .headline()
+                .foregroundColor(.onSurfacePrimary)
+                .padding(.horizontal, .medium)
+                .padding(.vertical, .small)
 
-                    if theme.borderApp {
-                        VStack(spacing: .small) {
-                            #if os(iOS) || os(macOS)
-                            Surface {
-                                VStack(spacing: .xxSmall) {
-                                    HStack {
-                                        Text("Size")
-                                            .subheadline()
-                                            .foregroundColor(.onSurfacePrimary)
+            if theme.borderApp {
+                VStack(spacing: .small) {
+                    #if os(iOS) || os(macOS)
+                    Surface {
+                        VStack(spacing: .xxSmall) {
+                            HStack {
+                                Text("Size")
+                                    .subheadline()
+                                    .foregroundColor(.onSurfacePrimary)
 
-                                        Spacer()
+                                Spacer()
 
-                                        Text(String(format: "%.1f", theme.borderSize) + " px")
-                                            .subheadline()
-                                            .foregroundColor(.onSurfacePrimary)
-                                    }
-
-                                    Slider(value: theme.$borderSize, in: 0.5 ... 2, step: 0.5)
-                                }
+                                Text(String(format: "%.1f", theme.borderSize) + " px")
+                                    .subheadline()
+                                    .foregroundColor(.onSurfacePrimary)
                             }
-                            .surfaceStyle(.secondary)
-                            .surfaceContentMargins(.small)
-                            .padding(.horizontal, Space.medium)
-                            .padding(.bottom, .xxSmall)
 
-                            #endif
-
-                            Rectangle()
-                                .frame(height: 1)
-                                .foregroundColor(Color.border)
-                                .padding(.horizontal, theme.borderSurface ? 0 : .medium)
-
-                            VStack(spacing: .zero) {
-                                Switch("Surface", isOn: theme.$borderSurface)
-
-                                Switch("Buttons", isOn: theme.$borderSurface)
-
-                                Switch("Text fields", isOn: theme.$borderSurface)
-
-                                Switch("Other controls", isOn: theme.$borderSurface)
-
-                            }.padding(.top, .xxxSmall)
-                                .padding(.vertical, .xxxSmall)
+                            Slider(value: theme.$borderSize, in: 0.5 ... 2, step: 0.5)
                         }
                     }
+                    .surfaceStyle(.secondary)
+                    .surfaceContentMargins(.small)
+                    .padding(.horizontal, Space.medium)
+                    .padding(.bottom, .xxSmall)
+
+                    #endif
+
+                    Rectangle()
+                        .frame(height: 1)
+                        .foregroundColor(Color.border)
+                        .padding(.horizontal, theme.borderSurface ? 0 : .medium)
+
+                    VStack(spacing: .zero) {
+                        Switch("Surface", isOn: theme.$borderSurface)
+
+                        Switch("Buttons", isOn: theme.$borderSurface)
+
+                        Switch("Text fields", isOn: theme.$borderSurface)
+
+                        Switch("Other controls", isOn: theme.$borderSurface)
+
+                    }.padding(.top, .xxxSmall)
+                        .padding(.vertical, .xxxSmall)
                 }
             }
         }
-//        .navigationBar("Border", style: .fixed($offset)) {
-//            BarButton(.back)
-//        } trailingBar: {} bottomBar: {}
-//        .background(Color.backgroundSecondary.ignoresSafeArea(.all))
-//        .preferredColorScheme(theme.appearance.colorScheme)
-//        .animation(.easeIn(duration: 0.2))
     }
 }
 

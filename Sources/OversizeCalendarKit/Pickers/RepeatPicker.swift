@@ -33,57 +33,48 @@ public struct RepeatPicker: View {
 
     public var body: some View {
         ScrollViewReader { scrollView in
-            LayoutView("Repeat") {
-                LeadingVStack {
-                    SectionView {
-                        VStack(spacing: .zero) {
-                            ForEach(CalendarEventRecurrenceRules.allCases) { rule in
-                                Radio(isOn: self.rule.id == rule.id) {
-                                    // withAnimation {
-                                    self.rule = rule
-                                    // }
+            Layout("Repeat") {
+                Section {
+                    ForEach(CalendarEventRecurrenceRules.allCases) { rule in
+                        Radio(isOn: self.rule.id == rule.id) {
+                            self.rule = rule
+                        } label: {
+                            Row(rule.title)
+                        }
+                    }
+                }
+
+                if rule != .never {
+                    Section("End Repeat") {
+                        ForEach(CalendarEventEndRecurrenceRules.allCases) { rule in
+                            VStack(spacing: .xxSmall) {
+                                Radio(isOn: endRule.id == rule.id) {
+                                    endRule = rule
+                                    if case .occurrenceCount = endRule {
+                                        isFocusedRepitCount = true
+                                        scrollView.scrollTo(rule.id)
+                                    }
+
+                                    if case .endDate = endRule {
+                                        isFocusedRepitCount = true
+                                        scrollView.scrollTo(rule.id)
+                                    }
                                 } label: {
                                     Row(rule.title)
                                 }
-                            }
-                        }
-                    }
 
-                    if rule != .never {
-                        SectionView("End Repeat") {
-                            VStack(spacing: .zero) {
-                                ForEach(CalendarEventEndRecurrenceRules.allCases) { rule in
-                                    VStack(spacing: .xxSmall) {
-                                        Radio(isOn: endRule.id == rule.id) {
-                                            endRule = rule
-                                            if case .occurrenceCount = endRule {
-                                                isFocusedRepitCount = true
-                                                scrollView.scrollTo(rule.id)
-                                            }
-
-                                            if case .endDate = endRule {
-                                                isFocusedRepitCount = true
-                                                scrollView.scrollTo(rule.id)
-                                            }
-                                        } label: {
-                                            Row(rule.title)
-                                        }
-
-                                        if endRule.id == rule.id {
-                                            repartPicker(rules: rule)
-                                                .padding(.horizontal, .medium)
-                                                .padding(.bottom, .small)
-                                        }
-                                    }
+                                if endRule.id == rule.id {
+                                    repartPicker(rules: rule)
+                                        .padding(.horizontal, .medium)
+                                        .padding(.bottom, .small)
                                 }
                             }
+                            .id(rule.id)
                         }
-                        .transition(.move(edge: .top))
                     }
                 }
-            } background: {
-                Color.backgroundSecondary
             }
+            .listLayoutStyle(.insetGrouped)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Close", systemImage: "xmark", role: .cancel) {
@@ -110,7 +101,6 @@ public struct RepeatPicker: View {
                 }
             }
             .toolbarTitleDisplayMode(.inline)
-            .surfaceContentRowMargins()
         }
         .presentationDetents(rule == .never ? [.height(630), .large] : [.large])
         .presentationDragIndicator(.hidden)

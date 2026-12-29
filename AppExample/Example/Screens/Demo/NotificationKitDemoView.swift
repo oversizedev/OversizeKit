@@ -15,29 +15,22 @@ struct NotificationKitDemoView: View {
     @State private var date = Date().addingTimeInterval(86400)
 
     var body: some View {
-        ScrollView {
-            SectionView("Screens") {
-                VStack(spacing: .zero) {
-                    Row("Local notification", subtitle: time.title) {
-                        isShowNotification = true
-                    } leading: {
-                        Image(systemName: "bell.badge")
-                    }
-                    .navigatable()
-                    .buttonStyle(.row)
+        Layout("Notification") {
+            Section("Screens") {
+                Row("Local notification", subtitle: time.title) {
+                    isShowNotification = true
+                } leading: {
+                    Image(systemName: "bell.badge")
+                }
+                .navigatable()
+                .buttonStyle(.row)
 
-                    if let scheduledID {
-                        Row("Scheduled", subtitle: scheduledID.uuidString)
-                    }
+                if let scheduledID {
+                    Row("Scheduled", subtitle: scheduledID.uuidString)
                 }
             }
-            .sectionContentCompactRowMargins()
-            .paddingContent(.horizontal)
         }
-        .background {
-            Color.backgroundSecondary.ignoresSafeArea()
-        }
-        .navigationTitle("Notification")
+        .listLayoutStyle(.insetGrouped)
         .sheet(isPresented: $isShowNotification) {
             NavigationStack {
                 LocalNotificationView(

@@ -17,7 +17,7 @@ public struct SyncSettingsView: View {
     public init() {}
 
     public var body: some View {
-        NavigationListLayoutView(L10n.Title.synchronization) {
+        NavigationListLayout(L10n.Title.synchronization) {
             if FeatureFlags.app.сloudKit.valueOrFalse {
                 ListSection {
                     Toggle(isOn: $settingsService.cloudKitEnabled) {

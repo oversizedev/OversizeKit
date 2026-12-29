@@ -53,74 +53,86 @@ public struct LocalNotificationView: View {
                     }
                 }
         case let .error(error):
-            PageView("Notification") {
+            Layout("Notification") {
                 OversizeUI.ErrorView(error: error)
             }
-            .leadingBar {
-                BarButton(.close)
+            .toolbarTitleDisplayMode(.inline)
+            .toolbar {
+                closeToolbarItem
             }
         }
     }
 
     public var contnent: some View {
-        // let notificationDate = viewModel.date.addingTimeInterval(selection.timeInterval)
-        PageView("Notification") {
-            VStack(spacing: .zero) {
-                SectionView {
-                    LazyVStack(spacing: .zero) {
-                        ForEach(LocalNotificationTime.allCases) { notificationTime in
-//                            let notificationDate = viewModel.date.addingTimeInterval(notificationTime.timeInterval)
-//                            if notificationDate  viewModel.date {
-                            Radio(notificationTime.title, isOn: selection.id == notificationTime.id) {
-                                selection = notificationTime
-                            }
-                            //  }
-                        }
+        Layout("Notification") {
+            Section {
+                ForEach(LocalNotificationTime.allCases) { notificationTime in
+                    Radio(notificationTime.title, isOn: selection.id == notificationTime.id) {
+                        selection = notificationTime
                     }
                 }
-                .surfaceContentRowMargins()
-                if isPendingNotification {
-                    SectionView {
-                        VStack(spacing: .zero) {
-                            Row("Delete notification") {
-                                viewModel.deleteNotification()
-                                saveAction?(nil)
-                                isPendingNotification = false
-                                dismiss()
-                            } trailing: {
-                                IconDeprecated(.trash)
-                                    .iconColor(Color.error)
-                            }
-                        }
+            }
+
+            if isPendingNotification {
+                Section {
+                    Row("Delete notification") {
+                        viewModel.deleteNotification()
+                        saveAction?(nil)
+                        isPendingNotification = false
+                        dismiss()
+                    } leading: {
+                        Icon(Image.Base.delete)
+                            .iconColor(Color.error)
                     }
-                    .surfaceContentRowMargins()
                 }
             }
         }
-        .backgroundSecondary()
-        .leadingBar {
-            BarButton(.close)
-        }
-        .trailingBar {
-            BarButton(.accent("Done", action: {
-                Task {
-                    await viewModel.setNotification(timeBefore: selection)
-                    saveAction?(viewModel.id)
-                    isPendingNotification = true
-                    dismiss()
+        .listLayoutStyle(.insetGrouped)
+        .toolbarTitleDisplayMode(.inline)
+        .toolbar {
+            closeToolbarItem
+
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Done", systemImage: "checkmark") {
+                    Task {
+                        await viewModel.setNotification(timeBefore: selection)
+                        saveAction?(viewModel.id)
+                        isPendingNotification = true
+                        dismiss()
+                    }
                 }
-            }))
+                .labelStyle(.toolbar)
+                .buttonStyle(.toolbarPrimary)
+                #if !os(tvOS) && !os(watchOS)
+                .keyboardShortcut(.defaultAction)
+                #endif
+            }
+        }
+    }
+
+    private var closeToolbarItem: some ToolbarContent {
+        ToolbarItem(placement: .cancellationAction) {
+            Button("Close", systemImage: "xmark", role: .cancel) {
+                dismiss()
+            }
+            .labelStyle(.toolbar)
+            .buttonStyle(.toolbarSecondary)
+            #if !os(tvOS) && !os(watchOS)
+            .keyboardShortcut(.cancelAction)
+            #endif
         }
     }
 }
 
 #Preview {
-    LocalNotificationView(
-        .constant(.tenMinutesBefore),
-        id: UUID(),
-        title: "Reminder",
-        body: "Time to review your notes",
-        date: .now.addingTimeInterval(60 * 60)
-    )
+    NavigationStack {
+        LocalNotificationView(
+            .constant(.tenMinutesBefore),
+            id: UUID(),
+            title: "Reminder",
+            body: "Time to review your notes",
+            date: .now.addingTimeInterval(60 * 60)
+        )
+    }
 }
 #endif
