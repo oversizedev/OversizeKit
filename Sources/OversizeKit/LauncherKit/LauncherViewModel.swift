@@ -5,6 +5,7 @@
 
 import OversizeCore
 import OversizeNetwork
+import OversizeNotificationService
 import OversizeServices
 import OversizeStoreService
 import OversizeUI
@@ -23,6 +24,10 @@ public final class LauncherViewModel: ObservableObject {
     @Injected(\.storeKitService) private var storeKitService: StoreKitService
     @Injected(\.storeProductsService) private var storeProductsService: StoreProductsService
     @Injected(\.networkService) var networkService
+    #if !os(tvOS)
+    @Injected(\.localNotificationService) private var localNotificationService: LocalNotificationServiceProtocol
+    @Injected(\.saleNotificationService) private var saleNotificationService: SaleNotificationService
+    #endif
 
     @AppStorage("AppState.PremiumState") var isPremium: Bool = false
     @AppStorage("AppState.SubscriptionsState") var subscriptionsState: RenewalState = .expired
@@ -34,6 +39,7 @@ public final class LauncherViewModel: ObservableObject {
     @Published var activeFullScreenSheet: FullScreenSheet?
     @Published var isShowSplashScreen: Bool = true
     @Published var isNeedAuthCheking = false
+    private var isReturningFromBackground = false
 
     let firstRunAction: (() -> Void)?
 
@@ -181,6 +187,7 @@ public extension LauncherViewModel {
         appStateService.appRun()
 
         await checkPremium()
+        await syncSaleNotifications()
     }
 
     func fetchAndShowWhatsNew() async {
@@ -205,11 +212,16 @@ public extension LauncherViewModel {
             appBackgroundDate = Date()
             pinCodeField = ""
             isNeedAuthCheking = true
+            isReturningFromBackground = true
         case .active:
             Log.debug("App active")
             if isNeedAuthCheking, appBackgroundDate.addingTimeInterval(settingsService.appLockTimeout) < Date() {
                 authState = .locked
                 isNeedAuthCheking = false
+            }
+            if isReturningFromBackground {
+                isReturningFromBackground = false
+                Task { await syncSaleNotifications() }
             }
         @unknown default:
             break
@@ -282,6 +294,30 @@ public extension LauncherViewModel {
             Log.error("Offer not shown: products not loaded", error: error)
             return false
         }
+    }
+
+    func syncSaleNotifications() async {
+        #if !os(tvOS)
+        await saleNotificationService.sync()
+        #endif
+    }
+
+    func openSaleOffer(id: Int) async {
+        guard canShowSaleOffer,
+              case let .success(offers) = await networkService.fetchSpecialOffers()
+        else { return }
+        let activeOffers = offers.filter { checkDateInSelectedPeriod(startDate: $0.startDate, endDate: $0.endDate) }
+        guard let offer = activeOffers.first(where: { $0.id == id }) ?? activeOffers.first,
+              await isOfferProductLoaded(),
+              canShowSaleOffer
+        else { return }
+        activeFullScreenSheet = .specialOffer(event: offer)
+        Log.notice("Offer opened from notification")
+    }
+
+    private var canShowSaleOffer: Bool {
+        StoreConfiguration.isStoreAvailable && !isPremium && contentType == .content && !isShowLockscreen
+            && activeFullScreenSheet == nil
     }
 
     func fetchAndSetSpecialOffer() async {

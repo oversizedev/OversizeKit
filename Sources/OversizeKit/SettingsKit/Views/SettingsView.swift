@@ -112,7 +112,7 @@ extension SettingsView {
                 .navigatable()
             }
 
-            if FeatureFlags.app.notifications.valueOrFalse {
+            if FeatureFlags.app.notifications.valueOrFalse || StoreConfiguration.isStoreAvailable {
                 Row(L10n.Settings.notifications) {
                     navigator.navigate(to: SettingsDestinations.notifications)
 

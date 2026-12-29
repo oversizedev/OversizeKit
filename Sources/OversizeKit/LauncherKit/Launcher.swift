@@ -3,6 +3,7 @@
 // Launcher.swift
 //
 
+import Combine
 import NavigatorUI
 import OversizeCore
 import OversizeLocalizable
@@ -16,6 +17,9 @@ public struct Launcher<Content: View, Onboarding: View>: View {
 
     private var onboarding: Onboarding?
     private let content: Content
+    private let notificationTaps = NotificationCenter.default
+        .publisher(for: Notification.Name("Deeplink"))
+        .receive(on: DispatchQueue.main)
 
     @StateObject private var viewModel: LauncherViewModel
 
@@ -47,6 +51,14 @@ public struct Launcher<Content: View, Onboarding: View>: View {
             }
             .onChange(of: scenePhase) { _, value in
                 viewModel.onScenePhaseChange(value)
+            }
+            .onChange(of: viewModel.activeFullScreenSheet) { previousSheet, _ in
+                guard case .specialOffer = previousSheet else { return }
+                Task { await viewModel.syncSaleNotifications() }
+            }
+            .onReceive(notificationTaps) { notification in
+                guard let offerId = SaleNotificationPlan.offerId(from: notification.userInfo) else { return }
+                Task { await viewModel.openSaleOffer(id: offerId) }
             }
             .presentationHUDRoot()
             .appEnvironment()
