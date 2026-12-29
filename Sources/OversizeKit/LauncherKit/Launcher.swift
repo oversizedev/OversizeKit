@@ -48,7 +48,10 @@ public struct Launcher<Content: View, Onboarding: View>: View {
             .onChange(of: scenePhase) { _, value in
                 viewModel.onScenePhaseChange(value)
             }
-            .onChange(of: viewModel.activeFullScreenSheet) { previousSheet, _ in
+            .onChange(of: viewModel.activeFullScreenSheet) { previousSheet, sheet in
+                if sheet == nil {
+                    Task { await viewModel.openPendingSaleOffer() }
+                }
                 guard case .specialOffer = previousSheet else { return }
                 Task { await viewModel.syncSaleNotifications() }
             }

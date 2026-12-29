@@ -16,6 +16,7 @@ import Testing
 struct SaleNotificationTests {
     private let notifications = NotificationsMock()
     private let source = SourceMock()
+    private let storage = AnnouncedSaleOfferStorage(suiteName: "SaleNotificationTests.\(UUID().uuidString)")
 
     @Test("The notification fires at the first 10:00 local time after the start", arguments: [
         ("Europe/Moscow", "2027-02-14T07:00:00Z"),
@@ -78,6 +79,23 @@ struct SaleNotificationTests {
         item.headline = "Now <salePercent>% off"
         let plan = try content([item]).plan(now: date("2027-01-10T00:00:00Z"), calendar: calendar("UTC"))
         #expect(plan?.body == "Now 50% off")
+    }
+
+    @Test("A delivered offer stays announced, a cancelled one does not")
+    func announcedOffer() throws {
+        let first = try date("2027-02-14T10:00:00Z")
+        let second = try date("2027-02-20T10:00:00Z")
+        let between = try date("2027-02-15T00:00:00Z")
+
+        try storage.replaceScheduled(offerId: 1, date: first, now: date("2027-02-01T00:00:00Z"))
+        #expect(try storage.announcedOfferId(now: date("2027-02-02T00:00:00Z")) == nil)
+        #expect(storage.announcedOfferId(now: between) == 1)
+
+        storage.replaceScheduled(offerId: 2, date: second, now: between)
+        #expect(storage.announcedOfferId(now: between) == 1)
+
+        storage.replaceScheduled(offerId: nil, date: nil, now: between)
+        #expect(storage.announcedOfferId(now: second) == 1)
     }
 
     @Test("Repeated sync keeps one identifier and carries the offer id")
@@ -159,7 +177,12 @@ private extension SaleNotificationTests {
         let mock = notifications
         Container.shared.localNotificationService.register { mock }
         let now = try date("2027-01-10T00:00:00Z")
-        return try SaleNotificationService(source: source, calendar: calendar("UTC"), now: { now })
+        return try SaleNotificationService(
+            source: source,
+            storage: storage,
+            calendar: calendar("UTC"),
+            now: { now }
+        )
     }
 
     func date(_ string: String) throws -> Date {

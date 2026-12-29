@@ -12,16 +12,19 @@ public actor SaleNotificationService {
     @LazyInjected(\.localNotificationService) private var localNotificationService: LocalNotificationServiceProtocol
 
     private let source: any SaleNotificationSource
+    private let storage: AnnouncedSaleOfferStorage
     private let calendar: Calendar
     private let now: @Sendable () -> Date
     private var syncTask: Task<Void, Never>?
 
     init(
         source: any SaleNotificationSource = StoreSaleNotificationSource(),
+        storage: AnnouncedSaleOfferStorage = .init(),
         calendar: Calendar = .current,
         now: @escaping @Sendable () -> Date = { Date() }
     ) {
         self.source = source
+        self.storage = storage
         self.calendar = calendar
         self.now = now
     }
@@ -58,6 +61,7 @@ public actor SaleNotificationService {
             localNotificationService.removeRequest(withIdentifier: pendingId)
         }
 
+        storage.replaceScheduled(offerId: plan?.offerId, date: plan?.date, now: now())
         guard let plan, let planId else { return }
         await localNotificationService.schedule(localNotification: .init(
             id: planId,

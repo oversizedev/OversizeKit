@@ -318,7 +318,10 @@ public extension LauncherViewModel {
         if let saleOfferTask {
             return await saleOfferTask.value
         }
-        guard let offerId = pendingSaleOfferId, isContentShown else { return }
+        if case let .specialOffer(event) = activeFullScreenSheet, event.id == pendingSaleOfferId {
+            pendingSaleOfferId = nil
+        }
+        guard let offerId = pendingSaleOfferId, isReadyForSaleOffer else { return }
         pendingSaleOfferId = nil
         let task = Task {
             defer { saleOfferTask = nil }
@@ -329,27 +332,26 @@ public extension LauncherViewModel {
     }
 
     private func openSaleOffer(id: Int) async {
-        guard canShowSaleOffer,
+        guard StoreConfiguration.isStoreAvailable, !isPremium,
               case let .success(offers) = await networkService.fetchSpecialOffers(),
               let offer = offers.first(where: { $0.id == id }),
               checkDateInSelectedPeriod(startDate: offer.startDate, endDate: offer.endDate),
               await isOfferProductLoaded()
         else { return }
-        guard isContentShown else {
+        guard isReadyForSaleOffer else {
             pendingSaleOfferId = id
             return
         }
-        guard canShowSaleOffer else { return }
         activeFullScreenSheet = .specialOffer(event: offer)
         Log.notice("Offer opened from notification")
     }
 
-    private var isContentShown: Bool {
-        contentType == .content && !isShowLockscreen
-    }
-
-    private var canShowSaleOffer: Bool {
-        StoreConfiguration.isStoreAvailable && !isPremium && activeFullScreenSheet == nil
+    private var isReadyForSaleOffer: Bool {
+        guard contentType == .content, !isShowLockscreen else { return false }
+        switch activeFullScreenSheet {
+        case nil, .specialOffer: return true
+        default: return false
+        }
     }
 
     func fetchAndSetSpecialOffer() async {
@@ -357,11 +359,16 @@ public extension LauncherViewModel {
         switch result {
         case let .success(offers):
             Log.info("Offers loaded")
-            guard let offer = offers.first(where: { checkDateInSelectedPeriod(startDate: $0.startDate, endDate: $0.endDate) }),
+            let activeOffers = offers.filter { checkDateInSelectedPeriod(startDate: $0.startDate, endDate: $0.endDate) }
+            let announcedOfferId = AnnouncedSaleOfferStorage().announcedOfferId(now: Date())
+            let announcedOffer = activeOffers.first { $0.id == announcedOfferId && $0.id != lastClosedSpecialOffer }
+            guard let offer = announcedOffer ?? activeOffers.first,
                   offer.id != lastClosedSpecialOffer,
                   await isOfferProductLoaded(),
                   !isPremium,
-                  activeFullScreenSheet == nil
+                  activeFullScreenSheet == nil,
+                  pendingSaleOfferId == nil,
+                  saleOfferTask == nil
             else { return }
             activeFullScreenSheet = .specialOffer(event: offer)
             Log.notice("Offer shown")
