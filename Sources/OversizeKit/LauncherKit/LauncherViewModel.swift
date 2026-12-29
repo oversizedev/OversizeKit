@@ -3,6 +3,7 @@
 // LauncherViewModel.swift
 //
 
+import Combine
 import OversizeCore
 import OversizeNetwork
 import OversizeNotificationService
@@ -39,7 +40,10 @@ public final class LauncherViewModel: ObservableObject {
     @Published var activeFullScreenSheet: FullScreenSheet?
     @Published var isShowSplashScreen: Bool = true
     @Published var isNeedAuthCheking = false
+    @Published private(set) var pendingSaleOfferId: Int?
     private var isReturningFromBackground = false
+    private var saleOfferTask: Task<Void, Never>?
+    private var notificationTaps: AnyCancellable?
 
     let firstRunAction: (() -> Void)?
 
@@ -71,6 +75,13 @@ public final class LauncherViewModel: ObservableObject {
                 appVersion: Info.App.version?.description
             ))
         }
+        notificationTaps = NotificationCenter.default
+            .publisher(for: Notification.Name("Deeplink"))
+            .receive(on: DispatchQueue.main)
+            .compactMap { SaleNotificationPlan.offerId(from: $0.userInfo) }
+            .sink { [weak self] offerId in
+                self?.pendingSaleOfferId = offerId
+            }
     }
 }
 
@@ -100,6 +111,7 @@ public extension LauncherViewModel {
     func launcherSheetsCheck() async {
         await checkOnboarding()
         guard contentType != .onboarding else { return }
+        await openPendingSaleOffer()
         await checkAppRate()
         await checkSpecialOffer()
     }
@@ -302,22 +314,42 @@ public extension LauncherViewModel {
         #endif
     }
 
-    func openSaleOffer(id: Int) async {
+    func openPendingSaleOffer() async {
+        if let saleOfferTask {
+            return await saleOfferTask.value
+        }
+        guard let offerId = pendingSaleOfferId, isContentShown else { return }
+        pendingSaleOfferId = nil
+        let task = Task {
+            defer { saleOfferTask = nil }
+            await openSaleOffer(id: offerId)
+        }
+        saleOfferTask = task
+        await task.value
+    }
+
+    private func openSaleOffer(id: Int) async {
         guard canShowSaleOffer,
-              case let .success(offers) = await networkService.fetchSpecialOffers()
+              case let .success(offers) = await networkService.fetchSpecialOffers(),
+              let offer = offers.first(where: { $0.id == id }),
+              checkDateInSelectedPeriod(startDate: offer.startDate, endDate: offer.endDate),
+              await isOfferProductLoaded()
         else { return }
-        let activeOffers = offers.filter { checkDateInSelectedPeriod(startDate: $0.startDate, endDate: $0.endDate) }
-        guard let offer = activeOffers.first(where: { $0.id == id }) ?? activeOffers.first,
-              await isOfferProductLoaded(),
-              canShowSaleOffer
-        else { return }
+        guard isContentShown else {
+            pendingSaleOfferId = id
+            return
+        }
+        guard canShowSaleOffer else { return }
         activeFullScreenSheet = .specialOffer(event: offer)
         Log.notice("Offer opened from notification")
     }
 
+    private var isContentShown: Bool {
+        contentType == .content && !isShowLockscreen
+    }
+
     private var canShowSaleOffer: Bool {
-        StoreConfiguration.isStoreAvailable && !isPremium && contentType == .content && !isShowLockscreen
-            && activeFullScreenSheet == nil
+        StoreConfiguration.isStoreAvailable && !isPremium && activeFullScreenSheet == nil
     }
 
     func fetchAndSetSpecialOffer() async {

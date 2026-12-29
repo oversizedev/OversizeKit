@@ -59,10 +59,7 @@ struct StoreSaleNotificationSource: SaleNotificationSource {
             }
         }
         if let appStoreId = Info.App.appStoreId {
-            guard case let .success(purchases) = await networkService.fetchInAppPurchases(appId: appStoreId) else {
-                return nil
-            }
-            texts.subscriptionName = purchases.banner.badge
+            texts.subscriptionName = await networkService.fetchInAppPurchases(appId: appStoreId).successResult?.banner.badge
         }
 
         let defaults = UserDefaults.standard

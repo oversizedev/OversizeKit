@@ -71,6 +71,15 @@ struct SaleNotificationTests {
         #expect(texts.resolved("<unknown> sale") == nil)
     }
 
+    @Test("The headline replaces a description that cannot be filled")
+    func headlineFallback() throws {
+        var item = try offer(1)
+        item.description = "For <subscriptionName>"
+        item.headline = "Now <salePercent>% off"
+        let plan = try content([item]).plan(now: date("2027-01-10T00:00:00Z"), calendar: calendar("UTC"))
+        #expect(plan?.body == "Now 50% off")
+    }
+
     @Test("Repeated sync keeps one identifier and carries the offer id")
     func repeatedSync() async throws {
         try await source.set(content: content([offer(7)]))
