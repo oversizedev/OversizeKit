@@ -320,7 +320,6 @@ public struct LockscreenView: View {
             // isDisabledNumpad = false
         }
         pinCode.removeLast()
-        Log.debug(pinCode)
     }
 
     func enterAction() {
