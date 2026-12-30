@@ -84,6 +84,38 @@ struct SettingsViewModelsTests {
         #expect(state.biometricEnabled == isConfirmed)
         #expect(await service.biometricEnabled == isConfirmed)
     }
+
+    @Test("An app icon without premium opens the store")
+    func appIconWithoutPremium() async {
+        let state = AppearanceSettingViewState(input: nil)
+        let viewModel = AppearanceSettingViewModel(state: state, input: nil, output: nil)
+
+        await viewModel.handleAction(.onTapAppIcon(name: "AppIconDark", isPremium: false))
+        #expect(state.destination == .premium)
+        #expect(state.selectedIconName == "AppIcon")
+    }
+
+    @Test("Advanced appearance rows open their screens")
+    func advancedAppearanceDestinations() async {
+        let state = AppearanceSettingViewState(input: nil)
+        let viewModel = AppearanceSettingViewModel(state: state, input: nil, output: nil)
+
+        await viewModel.handleAction(.onTapFonts)
+        #expect(state.destination == .font)
+        await viewModel.handleAction(.onTapBorders)
+        #expect(state.destination == .border)
+        await viewModel.handleAction(.onTapRadius)
+        #expect(state.destination == .radius)
+    }
+
+    @Test("The font screen switches tabs")
+    func fontTabs() async {
+        let state = FontSettingViewState(input: nil)
+        let viewModel = FontSettingViewModel(state: state, input: nil, output: nil)
+
+        await viewModel.handleAction(.onChangeTab(.other))
+        #expect(state.activeTab == .other)
+    }
 }
 
 @Suite("Set PIN code", .container)

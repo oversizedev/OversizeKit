@@ -15,7 +15,7 @@ extension SettingsDestinations: NavigationDestination {
         case .soundAndVibration:
             SoundsAndVibrationsSettings.build()
         case .appearance:
-            AppearanceSettingView()
+            AppearanceSetting.build()
         case .sync:
             SyncSettings.build()
         case let .premiumFeature(feature: feature):
@@ -31,11 +31,11 @@ extension SettingsDestinations: NavigationDestination {
             SupportView()
                 .presentationDetents([.height(460)])
         case .border:
-            BorderSettingView()
+            BorderSetting.build()
         case .font:
-            FontSettingView()
+            FontSetting.build()
         case .radius:
-            RadiusSettingView()
+            RadiusSetting.build()
         case .notifications:
             NotificationsSettings.build()
         case .setPINCode:
