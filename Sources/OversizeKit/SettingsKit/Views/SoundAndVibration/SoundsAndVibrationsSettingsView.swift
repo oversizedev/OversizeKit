@@ -1,63 +1,49 @@
 //
-// Copyright © 2022 Alexander Romanov
-// SoundsAndVibrationsSettingsView.swift
+// Copyright © 2026 Alexander Romanov
+// SoundsAndVibrationsSettingsView.swift, created on 30.12.2026
 //
 
-import OversizeCore
+import OversizeArchitecture
 import OversizeLocalizable
 import OversizeNavigation
-import OversizeServices
 import OversizeUI
 import SwiftUI
 
-public struct SoundsAndVibrationsSettingsView: View {
-    @Environment(\.iconStyle) var iconStyle: IconStyle
-    @StateObject var settingsService = SettingsService()
-
-    public init() {}
+@View(module: SoundsAndVibrationsSettings.self)
+public struct SoundsAndVibrationsSettingsView: ViewProtocol {
+    @Environment(\.iconStyle) private var iconStyle: IconStyle
 
     public var body: some View {
-        NavigationLayout(title) {
-            soundsAndVibrations
+        NavigationLayout(viewState.title) {
+            Section {
+                if viewState.isSoundsAvailable {
+                    Switch(isOn: Binding(
+                        get: { viewState.soundsEnabled },
+                        set: { reducer(.onChangeSounds(isEnabled: $0)) }
+                    )) {
+                        Row(L10n.Settings.sounds) {
+                            Icon(Image.Base.volumeUp)
+                        }
+                    }
+                }
+
+                if viewState.isVibrationAvailable {
+                    Switch(isOn: Binding(
+                        get: { viewState.vibrationEnabled },
+                        set: { reducer(.onChangeVibration(isEnabled: $0)) }
+                    )) {
+                        Row(L10n.Settings.vibration) {
+                            vibrationIcon.icon()
+                        }
+                    }
+                }
+            }
         }
         .listLayoutStyle(.insetGrouped)
+        .task { reducer(.onAppear) }
     }
 
-    private var title: String {
-        if FeatureFlags.app.sounds.valueOrFalse, FeatureFlags.app.vibration.valueOrFalse {
-            L10n.Settings.soundsAndVibration
-        } else if FeatureFlags.app.sounds.valueOrFalse, !FeatureFlags.app.vibration.valueOrFalse {
-            L10n.Settings.sounds
-        } else if !FeatureFlags.app.sounds.valueOrFalse, FeatureFlags.app.vibration.valueOrFalse {
-            L10n.Settings.vibration
-        } else {
-            ""
-        }
-    }
-}
-
-extension SoundsAndVibrationsSettingsView {
-    private var soundsAndVibrations: some View {
-        Section {
-            if FeatureFlags.app.sounds.valueOrFalse {
-                Switch(isOn: $settingsService.soundsEnabled) {
-                    Row(L10n.Settings.sounds) {
-                        Icon(Image.Base.volumeUp)
-                    }
-                }
-            }
-
-            if FeatureFlags.app.vibration.valueOrFalse {
-                Switch(isOn: $settingsService.vibrationEnabled) {
-                    Row(L10n.Settings.vibration) {
-                        vibrationIcon.icon()
-                    }
-                }
-            }
-        }
-    }
-
-    var vibrationIcon: Image {
+    private var vibrationIcon: Image {
         switch iconStyle {
         case .line:
             Image.Mobile.vibration
@@ -67,4 +53,8 @@ extension SoundsAndVibrationsSettingsView {
             Image.Mobile.Vibration.twoTone
         }
     }
+}
+
+#Preview {
+    SoundsAndVibrationsSettings.build()
 }

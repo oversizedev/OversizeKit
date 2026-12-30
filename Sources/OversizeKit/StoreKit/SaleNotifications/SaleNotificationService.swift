@@ -16,6 +16,7 @@ public actor SaleNotificationService {
     private let calendar: Calendar
     private let now: @Sendable () -> Date
     private var syncTask: Task<Void, Never>?
+    private var lastChangeId = 0
 
     init(
         source: any SaleNotificationSource = StoreSaleNotificationSource(),
@@ -27,6 +28,23 @@ public actor SaleNotificationService {
         self.storage = storage
         self.calendar = calendar
         self.now = now
+    }
+
+    public var isEnabled: Bool {
+        storage.defaults.bool(forKey: SaleNotificationSettings.isEnabledKey)
+    }
+
+    public func setEnabled(_ isEnabled: Bool) async -> Result<Void, Error> {
+        lastChangeId += 1
+        let changeId = lastChangeId
+        var result: Result<Void, Error> = .success(())
+        if isEnabled, case let .failure(error) = await localNotificationService.requestAccess() {
+            result = .failure(error)
+        }
+        guard changeId == lastChangeId else { return .success(()) }
+        storage.defaults.set(isEnabled && result.isSuccess, forKey: SaleNotificationSettings.isEnabledKey)
+        await sync()
+        return result
     }
 
     public func sync() async {

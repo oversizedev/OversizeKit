@@ -110,18 +110,18 @@ public struct Launcher<Content: View, Onboarding: View>: View {
             state: $viewModel.authState,
             title: L10n.Security.enterPINCode,
             errorText: L10n.Security.invalidPIN,
-            pinCodeEnabled: viewModel.settingsService.pinCodeEnabled,
-            biometricEnabled: viewModel.settingsService.biometricEnabled,
+            pinCodeEnabled: viewModel.pinCodeEnabled,
+            biometricEnabled: viewModel.biometricEnabled,
             biometricType: viewModel.biometricService.biometricType
         ) {
-            viewModel.checkPassword()
+            Task { await viewModel.checkPassword() }
         } biometricAction: {
             Task {
                 await viewModel.appBiometricUnlock()
             }
         }
         .task {
-            if viewModel.settingsService.biometricEnabled, scenePhase != .background {
+            if viewModel.biometricEnabled, scenePhase != .background {
                 await viewModel.appBiometricUnlock()
             }
         }

@@ -1,61 +1,62 @@
 //
-// Copyright © 2023 Alexander Romanov
-// AboutViewModel.swift, created on 30.09.2023
+// Copyright © 2026 Alexander Romanov
+// AboutViewModel.swift, created on 30.12.2026
 //
 
 import FactoryKit
-import OversizeCore
+import Foundation
+import OversizeArchitecture
 import OversizeNetwork
-import OversizeServices
-import OversizeUI
-import SwiftUI
 
-@MainActor
-public class AboutViewModel: ObservableObject {
-    @Injected(\.networkService) var networkService
-    @Published var state: AboutViewModel.State = State.initial
+@ViewModel(module: About.self)
+public actor AboutViewModel: ViewModelProtocol {
+    @Injected(\.networkService) private var networkService: NetworkService
 
-    public init() {}
-
-    public func fetchApps() async {
-        state = .loading
-
-        var networkPlatform: Components.Schemas.PlatformType
-
-        #if os(macOS) || targetEnvironment(macCatalyst)
-        networkPlatform = .macOS
-        #elseif os(watchOS)
-        networkPlatform = .watchOS
-        #elseif os(visionOS)
-        networkPlatform = visionOS
-        #elseif canImport(UIKit)
-
-        switch UIDevice.current.userInterfaceIdiom {
-        case .tv:
-            networkPlatform = .tvOS
-        default:
-            networkPlatform = .iOS
-        }
-
-        #else
-        networkPlatform = .iOS
-        #endif
-
-        async let resultApps = networkService.fetchApps(platforms: [networkPlatform])
-        async let resultInfo = networkService.fetchCompany()
-        if case let .success(apps) = await resultApps, case let .success(info) = await resultInfo {
-            state = .result(apps, info)
-        } else {
-            state = .error(NetworkError.noResponse)
+    func onAppear() async {
+        guard await !state.apps.isResult else { return }
+        await state.update { $0.apps = .loading }
+        let result = await networkService.fetchApps(platforms: [platform])
+        await state.update {
+            switch result {
+            case let .success(apps):
+                $0.apps = .result(apps)
+            case let .failure(error):
+                $0.apps = .error(error)
+            }
         }
     }
-}
 
-extension AboutViewModel {
-    enum State {
-        case initial
-        case loading
-        case result([Components.Schemas.App], Components.Schemas.Company)
-        case error(Error)
+    func onTapApp(id: String) async {
+        await state.update { $0.presentedAppId = id }
+    }
+
+    func onTapSuggestIdea() async {
+        await state.update { $0.destination = $0.mail?.destination }
+    }
+
+    func onTapShare() async {
+        await state.update { $0.isSharePresented = true }
+    }
+
+    func onTapOurResources() async {
+        await state.update { $0.destination = .ourResources }
+    }
+
+    func onTapLink(_ url: URL) async {
+        await state.update { $0.destination = .webView(url: url) }
+    }
+
+    private var platform: Components.Schemas.PlatformType {
+        #if os(macOS) || targetEnvironment(macCatalyst)
+        .macOS
+        #elseif os(watchOS)
+        .watchOS
+        #elseif os(visionOS)
+        .visionOS
+        #elseif os(tvOS)
+        .tvOS
+        #else
+        .iOS
+        #endif
     }
 }

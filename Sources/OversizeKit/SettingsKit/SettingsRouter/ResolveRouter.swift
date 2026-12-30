@@ -13,37 +13,37 @@ extension SettingsDestinations: NavigationDestination {
         case .premium:
             StoreView()
         case .soundAndVibration:
-            SoundsAndVibrationsSettingsView()
+            SoundsAndVibrationsSettings.build()
         case .appearance:
-            AppearanceSettingView()
+            AppearanceSetting.build()
         case .sync:
-            SyncSettingsView()
+            SyncSettings.build()
         case let .premiumFeature(feature: feature):
             StoreFeatureDetailView(selection: feature)
         case .about:
-            AboutView()
+            About.build()
         case .feedback:
-            FeedbackView()
+            Feedback.build()
                 .presentationDetents([.height(485)])
         case .ourResources:
-            OurResourcesView()
+            OurResources.build()
         case .support:
-            SupportView()
+            Support.build()
                 .presentationDetents([.height(460)])
         case .border:
-            BorderSettingView()
+            BorderSetting.build()
         case .font:
-            FontSettingView()
+            FontSetting.build()
         case .radius:
-            RadiusSettingView()
+            RadiusSetting.build()
         case .notifications:
-            NotificationsSettingsView()
+            NotificationsSettings.build()
         case .setPINCode:
-            SetPINCodeView(action: .set)
+            SetPINCode.build(input: .init(action: .set))
         case .updatePINCode:
-            SetPINCodeView(action: .update)
+            SetPINCode.build(input: .init(action: .update))
         case .security:
-            SecuritySettingsView()
+            SecuritySettings.build()
         case let .offer(event: event):
             StoreSpecialOfferView(event: event)
         case let .webView(url: url):

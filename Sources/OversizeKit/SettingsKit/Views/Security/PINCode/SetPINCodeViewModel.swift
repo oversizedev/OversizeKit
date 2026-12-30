@@ -1,98 +1,67 @@
 //
-// Copyright © 2022 Alexander Romanov
-// SetPINCodeViewModel.swift
+// Copyright © 2026 Alexander Romanov
+// SetPINCodeViewModel.swift, created on 30.12.2026
 //
 
-import OversizeCore
+import FactoryKit
+import OversizeArchitecture
 import OversizeLocalizable
 import OversizeServices
-import OversizeUI
-import SwiftUI
 
-public enum PINCodeAction: Identifiable, Sendable {
-    case set, update
-    public var id: Int {
-        hashValue
-    }
-}
+@ViewModel(module: SetPINCode.self)
+public actor SetPINCodeViewModel: ViewModelProtocol {
+    @Injected(\.settingsService) private var settingsService: SettingsServiceProtocol
 
-public enum SetPINCodeViewState: Sendable {
-    case oldPINField, newPINField, confirmNewPINField
-}
-
-@MainActor
-public final class SetPINCodeViewModel: ObservableObject {
-    @Published public var settingsStore: SettingsService
-
-    @Published public var pinCodeField: String = ""
-
-    @Published public var authState: LockscreenViewState = .locked
-
-    @Published public var maxCount = 4
-
-    @Published public var state: SetPINCodeViewState
-
-    @Published public var errorText: String = ""
-
-    private let curentPinCode: String
-    @Published public var oldCodeField = ""
-    @Published public var newPinCodeField = ""
-    @Published public var confirmNewCodeField = ""
-    public let action: PINCodeAction
-
-    public init(action: PINCodeAction) {
-        settingsStore = SettingsService()
-        curentPinCode = SettingsService().getPINCode()
-        self.action = action
-        switch action {
-        case .set:
-            state = .newPINField
-        case .update:
-            state = .oldPINField
-        }
-    }
-
-    public func checkOldPINCode() {
-        if oldCodeField != curentPinCode {
-            authState = .error
-            errorText = L10n.Security.invalidCurrentPINCode
-            oldCodeField = ""
-            TapticEngine.error.vibrate()
-        } else {
-            state = .newPINField
-            TapticEngine.soft.vibrate()
-        }
-    }
-
-    public func checkNewPINCode() {
-        state = .confirmNewPINField
-        TapticEngine.soft.vibrate()
-    }
-
-    public func checkConfirmNewPINCode() async -> Bool {
-        if newPinCodeField == confirmNewCodeField {
-            let result = await settingsStore.updatePINCode(oldPIN: curentPinCode, newPIN: newPinCodeField)
-            switch result {
-            case true:
-                settingsStore.pinCodeEnabled = true
-                TapticEngine.success.vibrate()
-                return true
-            case false:
-                errorText = "Save error"
-                newPinCodeField = ""
-                confirmNewCodeField = ""
-                TapticEngine.error.vibrate()
-                return false
+    func onEnterOldPINCode() async {
+        let currentPINCode = await settingsService.getPINCode()
+        guard await state.oldPINCode == currentPINCode else {
+            await state.update {
+                $0.oldPINCode = ""
+                $0.authState = .error
+                $0.errorText = L10n.Security.invalidCurrentPINCode
             }
-
-        } else {
-            state = .newPINField
-            authState = .error
-            errorText = action == .update ? L10n.Security.newPINNotMatch : L10n.Security.pinNotMatch
-            newPinCodeField = ""
-            confirmNewCodeField = ""
-            TapticEngine.error.vibrate()
-            return false
+            await TapticEngine.error.vibrate()
+            return
         }
+        await state.update { $0.step = .newPINField }
+        await TapticEngine.soft.vibrate()
+    }
+
+    func onEnterNewPINCode() async {
+        await state.update { $0.step = .confirmNewPINField }
+        await TapticEngine.soft.vibrate()
+    }
+
+    func onConfirmNewPINCode() async {
+        let newPINCode = await state.newPINCode
+        guard await state.confirmedPINCode == newPINCode else {
+            await restartNewPINCode(
+                errorText: state.action == .update ? L10n.Security.newPINNotMatch : L10n.Security.pinNotMatch
+            )
+            return
+        }
+        let oldPINCode = await state.action == .update ? state.oldPINCode : settingsService.getPINCode()
+        guard await settingsService.updatePINCode(oldPIN: oldPINCode, newPIN: newPINCode) else {
+            await restartNewPINCode(errorText: "Save error")
+            return
+        }
+        await settingsService.setPinCodeEnabled(true)
+        await TapticEngine.success.vibrate()
+        await state.update { $0.isDismissed = true }
+    }
+
+    func onTapClose() async {
+        await state.update { $0.isDismissed = true }
+    }
+
+    private func restartNewPINCode(errorText: String) async {
+        await state.update {
+            $0.step = .newPINField
+            $0.newPINCode = ""
+            $0.confirmedPINCode = ""
+            $0.authState = .error
+            $0.errorText = errorText
+        }
+        await TapticEngine.error.vibrate()
     }
 }

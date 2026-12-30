@@ -14,7 +14,7 @@ struct AnnouncedSaleOfferStorage {
 
     var suiteName: String?
 
-    private var defaults: UserDefaults {
+    var defaults: UserDefaults {
         suiteName.flatMap(UserDefaults.init(suiteName:)) ?? .standard
     }
 

@@ -170,11 +170,37 @@ struct SaleNotificationTests {
         try await makeService().sync()
         #expect(notifications.pending.isEmpty)
     }
+
+    @Test("Denied notification access turns sale notifications off and shows the alert")
+    @MainActor
+    func deniedAccess() async throws {
+        let service = try makeService(notifications: NotificationsMock(isAccessGranted: false))
+        Container.shared.saleNotificationService.register { service }
+        let state = NotificationsSettingsViewState(input: nil)
+        let viewModel = NotificationsSettingsViewModel(state: state, input: nil, output: nil)
+
+        await viewModel.handleAction(.onChangeSaleNotifications(isEnabled: true))
+        #expect(state.saleNotificationsEnabled == false)
+        #expect(state.isAccessDeniedAlertPresented)
+        #expect(await service.isEnabled == false)
+    }
+
+    @Test("Turning sale notifications off wins over a pending access request")
+    func disabledWhileRequestingAccess() async throws {
+        let notifications = NotificationsMock {
+            _ = await Container.shared.saleNotificationService().setEnabled(false)
+        }
+        let service = try makeService(notifications: notifications)
+        Container.shared.saleNotificationService.register { service }
+
+        _ = await service.setEnabled(true)
+        #expect(await service.isEnabled == false)
+    }
 }
 
 private extension SaleNotificationTests {
-    func makeService() throws -> SaleNotificationService {
-        let mock = notifications
+    func makeService(notifications: NotificationsMock? = nil) throws -> SaleNotificationService {
+        let mock = notifications ?? self.notifications
         Container.shared.localNotificationService.register { mock }
         let now = try date("2027-01-10T00:00:00Z")
         return try SaleNotificationService(

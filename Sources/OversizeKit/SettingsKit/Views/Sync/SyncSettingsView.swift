@@ -1,31 +1,29 @@
 //
-// Copyright © 2022 Alexander Romanov
-// SyncSettingsView.swift
+// Copyright © 2026 Alexander Romanov
+// SyncSettingsView.swift, created on 30.12.2026
 //
 
+import OversizeArchitecture
 import OversizeLocalizable
 import OversizeNavigation
-import OversizeServices
 import OversizeUI
 import SwiftUI
 
-public struct SyncSettingsView: View {
-    @StateObject var settingsService = SettingsService()
-    @State private var showRestartWarning = false
-    @State private var syncMonitor = CloudSyncMonitor()
-
-    public init() {}
-
+@View(module: SyncSettings.self)
+public struct SyncSettingsView: ViewProtocol {
     public var body: some View {
         NavigationListLayout(L10n.Title.synchronization) {
-            if FeatureFlags.app.сloudKit.valueOrFalse {
+            if viewState.isCloudKitAvailable {
                 ListSection {
-                    Toggle(isOn: $settingsService.cloudKitEnabled) {
+                    Toggle(isOn: Binding(
+                        get: { viewState.cloudKitEnabled },
+                        set: { reducer(.onChangeCloudKit(isEnabled: $0)) }
+                    )) {
                         ListRow(
                             L10n.Settings.iCloudSync,
-                            subtitle: title,
+                            subtitle: viewState.syncStatusTitle,
                             leading: {
-                                icon.iconOnSurface()
+                                syncStatusIcon.iconOnSurface()
                             }
                         )
                         .premium()
@@ -33,15 +31,18 @@ public struct SyncSettingsView: View {
                     .onPremiumTap()
 
                 } footer: {
-                    if showRestartWarning {
+                    if viewState.isShowRestartWarning {
                         Text("Changes will take effect after restarting the app")
                     }
                 }
             }
 
-            if FeatureFlags.app.healthKit.valueOrFalse {
+            if viewState.isHealthKitAvailable {
                 ListSection {
-                    Toggle(isOn: $settingsService.healthKitEnabled) {
+                    Toggle(isOn: Binding(
+                        get: { viewState.healthKitEnabled },
+                        set: { reducer(.onChangeHealthKit(isEnabled: $0)) }
+                    )) {
                         ListRow(
                             "HealthKit synchronization",
                             subtitle: "After switching on, data from the Health app will be downloaded",
@@ -55,34 +56,13 @@ public struct SyncSettingsView: View {
             }
         }
         .listLayoutStyle(.insetGrouped)
-        .onChange(of: settingsService.cloudKitEnabled) { _, _ in
-            showRestartWarning = true
-        }
-        .task {
-            syncMonitor.start()
-        }
-    }
-
-    private var title: String? {
-        if settingsService.cloudKitEnabled {
-            switch syncMonitor.status {
-            case .idle:
-                "iCloud is up to date"
-            case let .syncing(message):
-                message
-            case .success:
-                "Sync completed"
-            case let .failed(message):
-                "Sync failed: \(message)"
-            }
-        } else {
-            nil
-        }
+        .task { reducer(.onAppear) }
+        .onDisappear { reducer(.onDisappear) }
     }
 
     @ViewBuilder
-    private var icon: some View {
-        switch syncMonitor.status {
+    private var syncStatusIcon: some View {
+        switch viewState.syncStatus {
         case .idle:
             Icon(Image.Weather.cloud2)
                 .iconColor(Color.onSurfaceTertiary)
@@ -100,5 +80,5 @@ public struct SyncSettingsView: View {
 }
 
 #Preview {
-    SyncSettingsView()
+    SyncSettings.build()
 }

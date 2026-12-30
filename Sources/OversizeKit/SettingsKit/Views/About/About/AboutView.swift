@@ -1,85 +1,29 @@
 //
-// Copyright © 2022 Alexander Romanov
-// AboutView.swift
+// Copyright © 2026 Alexander Romanov
+// AboutView.swift, created on 30.12.2026
 //
 
-import NavigatorUI
-import OversizeCore
+import OversizeArchitecture
 import OversizeLocalizable
 import OversizeNavigation
-import OversizeResources
 import OversizeServices
 import OversizeUI
 import SwiftUI
 
-#if canImport(MessageUI)
-import MessageUI
-#endif
-
-public struct AboutView: View {
-    @Environment(\.navigator) var navigator
-    @Environment(\.iconStyle) var iconStyle: IconStyle
-
-    @StateObject var viewModel: AboutViewModel
-
-    public init() {
-        _viewModel = StateObject(wrappedValue: AboutViewModel())
-    }
-
-    @State var offset: CGFloat = 0
+@View(module: About.self)
+public struct AboutView: ViewProtocol {
     @State private var screenWidth: CGFloat = 0
-    @Environment(\.displayScale) private var scale
-
-    @State var isSharePresented = false
-    @State private var isShowMail = false
-
-    @State private var isPresentStoreProduct: Bool = false
-
-    var isLargeScreen: Bool {
-        screenWidth >= 500
-    }
-
-    private var imagePlaceholderHeight: CGFloat? {
-        screenWidth > 0 ? imageHeight : nil
-    }
-
-    private var imageHeight: CGFloat {
-        screenWidth > 0 ? min(screenWidth / 1.16, 420) : 300
-    }
-
-    private var imageScale: CGFloat {
-        isLargeScreen ? 0.9 : 1.4
-    }
-
-    private var coverHeight: CGFloat {
-        imageHeight * max(1, (1 + imageScale) / 2)
-    }
-
-    var oppacity: CGFloat {
-        if offset < 0 {
-            1
-        } else if offset > 500 {
-            0
-        } else {
-            Double(1 / (offset * 0.01))
-        }
-    }
-
-    var blur: CGFloat {
-        if offset < 0 {
-            0
-        } else {
-            Double(offset * 0.05)
-        }
-    }
 
     public var body: some View {
         NavigationCoverLayout(L10n.Settings.about, coverHeight: coverHeight) {
-            list
+            content
         } cover: {
-            image
-                .frame(height: imageHeight)
-                .frame(maxHeight: .infinity, alignment: .top)
+            AboutCoverView(
+                scale: coverScale,
+                placeholderHeight: screenWidth > 0 ? imageHeight : nil
+            )
+            .frame(height: imageHeight)
+            .frame(maxHeight: .infinity, alignment: .top)
         } contentBackground: {
             Color.backgroundSecondary
         } background: {
@@ -88,466 +32,76 @@ public struct AboutView: View {
         .listLayoutStyle(.insetGrouped)
         .readSize { screenWidth = $0.width }
         #if os(iOS)
-        .task {
-            await viewModel.fetchApps()
+        .task { reducer(.onAppear) }
+        .sheet(isPresented: $viewState.isSharePresented) {
+            if let shareUrl = Info.App.appStoreUrl {
+                ActivityViewController(activityItems: [shareUrl])
+                    .presentationDetents([.medium, .large])
+            }
         }
         #endif
-    }
-
-    private func appLinks() -> some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(alignment: .top, spacing: .small) {
-                switch viewModel.state {
-                case .initial, .loading:
-                    ForEach(0 ... 6, id: \.self) { _ in
-                        RoundedRectangle(cornerRadius: 18, style: .continuous)
-                            .fillSurfaceSecondary()
-                            .frame(width: 74, height: 74)
-                    }
-                case let .result(apps, _):
-                    ForEach(apps) { app in
-                        Button {
-                            isPresentStoreProduct = true
-                        } label: {
-                            VStack(spacing: .xSmall) {
-                                CachedAsyncImage(
-                                    url: URL(string: app.iconUrl ?? ""),
-                                    urlCache: .imageCache,
-                                    content: { image in
-                                        image
-                                            .resizable()
-                                            .frame(width: 74, height: 74)
-                                            .mask(RoundedRectangle(
-                                                cornerRadius: 18,
-                                                style: .continuous
-                                            ))
-                                            .overlay(
-                                                RoundedRectangle(
-                                                    cornerRadius: 18,
-                                                    style: .continuous
-                                                )
-                                                .stroke(lineWidth: 1)
-                                                .opacity(0.15)
-                                            )
-
-                                    },
-                                    placeholder: {
-                                        RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                            .fillSurfaceSecondary()
-                                            .frame(width: 74, height: 74)
-                                    }
-                                )
-
-                                Text(app.name)
-                                    .caption(.medium)
-                                    .multilineTextAlignment(.center)
-                                    .foregroundColor(.onSurfaceSecondary)
-                                    .frame(width: 74)
-                            }
-                        }
-                        .buttonStyle(.scale)
-                        #if os(iOS)
-                        .appStoreOverlay(isPresent: $isPresentStoreProduct, appId: app.id)
-                        #endif
-                    }
-                case .error:
-                    EmptyView()
-                }
-
-                if let authorAllApps = Info.Developer.appsUrl {
-                    VStack(spacing: .xSmall) {
-                        Link(destination: authorAllApps) {
-                            ZStack {
-                                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                    .foregroundColor(.surfaceSecondary)
-                                    .frame(width: 74, height: 74)
-
-                                Icon(Image.Base.link)
-                            }
-                        }
-
-                        Text("All apps")
-                            .caption(.medium)
-                            .multilineTextAlignment(.center)
-                            .foregroundColor(.onSurfaceSecondary)
-                            .frame(width: 74)
-                    }
-                }
-
-            }.padding(.horizontal, .medium)
-        }
-        .padding(.bottom, 16)
+        .navigationOpen($viewState.destination)
     }
 
     @ViewBuilder
-    var list: some View {
+    private var content: some View {
         Section {
-            VStack(spacing: .zero) {
-                if isLargeScreen {
-                    HStack(spacing: .xxSmall) {
-                        Image.Brands.Oversize.fill
-                            .resizable()
-                            .renderingMode(.template)
-                            .foregroundColor(Color.onSurfacePrimary)
-                            .frame(width: 32, height: 32)
-
-                        Resource.overszieTextLogo
-                            .renderingMode(.template)
-                            .foregroundColor(Color.onSurfacePrimary)
-                    }
-                    .padding(.bottom, .xSmall)
-
-                } else {
-                    VStack(spacing: .xxSmall) {
-                        Image.Brands.Oversize.fill
-                            .resizable()
-                            .renderingMode(.template)
-                            .foregroundColor(Color.onSurfacePrimary)
-                            .frame(width: 48, height: 48)
-
-                        Resource.overszieTextLogo
-                            .renderingMode(.template)
-                            .foregroundColor(Color.onSurfacePrimary)
-                    }
-                    .padding(.top, .medium)
-                    .padding(.bottom, .medium)
-                }
-
-                Text("The Oversize project is made with love and attention to the design of the forces of only one person")
-                    .title3(.semibold)
-                    .foregroundColor(.onBackgroundPrimary)
-                    .padding(.horizontal, isLargeScreen ? 72 : 52)
-                    .padding(.bottom, .large)
-                    .multilineTextAlignment(.center)
-
-                soclal
-                    .padding(.bottom, .small)
-            }
+            AboutHeaderView(isLargeScreen: isLargeScreen)
         }
         .sectionBackgroundStyle(.plain)
 
-        Section {
-            if let reviewUrl = Info.App.appStoreReviewUrl, let id = Info.App.appStoreId, !id.isEmpty, let appName = Info.App.name {
-                Link(destination: reviewUrl) {
-                    Row("Rate \(appName) on App Store") {
-                        rateSettingsIcon.icon()
-                    }
-                }
-                .buttonStyle(.row)
-            }
+        AboutActionsView(isMailAvailable: viewState.mail != nil, onAction: handle)
 
-            #if os(iOS)
-            if MFMailComposeViewController.canSendMail(),
-               let mail = Info.Developer.email,
-               let appVersion = Info.App.version,
-               let appName = Info.App.name,
-               let device = Info.App.device,
-               let appBuild = Info.App.build,
-               let systemVersion = Info.App.osVersion
-            {
-                let contentPreText = "\n\n\n\n\n\n————————————————\nApp: \(appName) \(appVersion) (\(appBuild))\nDevice: \(device), \(systemVersion)\nLocale: \(Info.App.localeIdentifier ?? "Not init")"
-                let subject = "Feedback"
-
-                Row(L10n.About.suggestIdea) {
-                    isShowMail.toggle()
-                } leading: {
-                    ideaSettingsIcon.icon()
-                }
-
-                .buttonStyle(.row)
-                .sheet(isPresented: $isShowMail) {
-                    MailView(to: mail, subject: subject, content: contentPreText)
-                }
-            }
-            #endif
-
-            #if os(iOS)
-            if let shareUrl = Info.App.appStoreUrl, let id = Info.App.appStoreId, !id.isEmpty {
-                Row(L10n.Settings.shareApplication) {
-                    isSharePresented.toggle()
-                } leading: {
-                    shareSettingsIcon.icon()
-                }
-                .sheet(isPresented: $isSharePresented) {
-                    ActivityViewController(activityItems: [shareUrl])
-                        .presentationDetents([.medium, .large])
-                }
-            }
-            #endif
+        AboutAppsView(
+            apps: viewState.apps,
+            presentedAppId: $viewState.presentedAppId
+        ) {
+            reducer(.onTapApp(id: $0))
         }
 
-        Section {
-            VStack(spacing: .zero) {
-                HStack {
-                    Text(L10n.About.otherApplications.uppercased())
-                        .caption(true)
-                        .foregroundColor(.onSurfaceSecondary)
-                        .padding(.top, 12)
-                        .padding(.leading, 26)
-                        .padding(.bottom, 18)
-                    Spacer()
-                }
-
-                appLinks()
-            }
-        }
+        AboutLinksView(onAction: handle)
 
         Section {
-            Row("Our open resources") {
-                navigator.navigate(to: SettingsDestinations.ourResources)
-            }
-            .navigatable()
-
-            if let privacyUrl = Info.App.privacyPolicyUrl {
-                Row(L10n.Store.privacyPolicy) {
-                    navigator.navigate(to: SettingsDestinations.webView(url: privacyUrl))
-                }
-            }
-
-            if let termsOfUde = Info.App.termsOfUseUrl {
-                Row(L10n.Store.termsOfUse) {
-                    navigator.navigate(to: SettingsDestinations.webView(url: termsOfUde))
-                }
-            }
-        }
-
-        Section {
-            footer
+            AboutFooterView()
         }
         .sectionBackgroundStyle(.plain)
     }
 
-    private var soclal: some View {
-        HStack(spacing: .small) {
-//                switch viewModel.state {
-//                case .initial, .loading:
-//                    ForEach(0...6, id: \.self) { _ in
-//                        Circle()
-//                            .fillSurfaceSecondary()
-//                            .frame(width: 24, height: 24)
-//                    }
-//                case .result(_, let info):
-//                    ForEach(info.company.socialNetworks, id: \.title) { link in
-//                        if let linkUrl = URL(string: link.url), let iconUrl = URL(string: link.iconUrl) {
-//                            Link(destination: linkUrl) {
-//                                HStack {
-//                                    Spacer()
-//
-//                                    CachedAsyncImage(url: iconUrl, urlCache: .imageCache, scale: scale) {
-//                                        $0
-//                                            .resizable()
-//                                            .scaledToFit()
-//                                            .blur(radius: blur)
-//                                    } placeholder: {
-//                                        Circle()
-//                                            .fillSurfaceSecondary()
-//                                            .frame(width: 24, height: 24)
-//                                    }
-//                                    .offset(y: -(offset * -0.04))
-//
-//                                    Spacer()
-//                                }
-//                            }
-//                        }
-//                    }
-//                case .error:
-//                    EmptyView()
-//                }
-
-            if let facebook = Info.Company.facebookUrl {
-                Link(destination: facebook) {
-                    // Surface {
-                    HStack {
-                        Spacer()
-                        Image.Brands.Facebook.Circle.fill
-                            .renderingMode(.template)
-                            .foregroundColor(Color.onSurfaceSecondary)
-                        Spacer()
-                    }
-                    // }
-                }
-            }
-
-            if let instagram = Info.Company.instagramUrl {
-                Link(destination: instagram) {
-                    // Surface {
-                    HStack {
-                        Spacer()
-                        Image.Brands.Instagram.fill
-                            .renderingMode(.template)
-                            .foregroundColor(Color.onSurfaceSecondary)
-                        Spacer()
-                    }
-                    // }
-                }
-            }
-
-            if let twitter = Info.Company.twitterUrl {
-                Link(destination: twitter) {
-                    // Surface {
-                    HStack {
-                        Spacer()
-                        Image.Brands.xCom
-                            .renderingMode(.template)
-                            .foregroundColor(Color.onSurfaceSecondary)
-                        Spacer()
-                    }
-                    // }
-                }
-            }
-
-            if let telegramUrl = Info.Company.telegramUrl {
-                Link(destination: telegramUrl) {
-                    // Surface {
-                    HStack {
-                        Spacer()
-                        Image.Brands.Telegram.fill
-                            .renderingMode(.template)
-                            .foregroundColor(Color.onSurfaceSecondary)
-                        Spacer()
-                    }
-                    // }
-                }
-            }
-
-            if let dribbble = Info.Company.dribbbleUrl {
-                Link(destination: dribbble) {
-                    //  Surface {
-                    HStack {
-                        Spacer()
-                        Image.Brands.Dribbble.fill
-                            .renderingMode(.template)
-                            .foregroundColor(Color.onSurfaceSecondary)
-                        Spacer()
-                    }
-                    //  }
-                }
-            }
-        }
-        .buttonStyle(.scale)
-        .frame(maxWidth: 300)
-        .controlMargin(.xSmall)
-        .paddingContent(.horizontal)
+    private var isLargeScreen: Bool {
+        screenWidth >= 500
     }
 
-    private var image: some View {
-        HStack {
-            VStack(alignment: .center) {
-                ZStack(alignment: .top) {
-                    CachedAsyncImage(url: URL(string: "https://cdn.oversize.design/assets/illustrations/scenes/about-layer3.png"), urlCache: .imageCache, scale: scale) {
-                        $0
-                            .resizable()
-                            .scaledToFit()
-                            .blur(radius: blur)
-                    } placeholder: {
-                        Rectangle()
-                            .fillSurfaceTertiary()
-                            .rotationEffect(.degrees(45))
-                            .opacity(0)
-                            .frame(height: imagePlaceholderHeight)
-                    }
-                    .offset(y: -offset * 0.1)
+    private var imageHeight: CGFloat {
+        screenWidth > 0 ? min(screenWidth / 1.16, 420) : 300
+    }
 
-                    CachedAsyncImage(url: URL(string: "https://cdn.oversize.design/assets/illustrations/scenes/about-layer2.png"), urlCache: .imageCache, scale: scale) {
-                        $0
-                            .resizable()
-                            .scaledToFit()
-                            .blur(radius: blur)
-                    } placeholder: {
-                        Rectangle()
-                            .fillSurfaceTertiary()
-                            .rotationEffect(.degrees(45))
-                            .padding(200)
-                            .frame(height: imagePlaceholderHeight)
-                            .overlay {
-                                ProgressView()
-                            }
-                    }
+    private var coverScale: CGFloat {
+        isLargeScreen ? 0.9 : 1.4
+    }
 
-                    CachedAsyncImage(url: URL(string: "https://cdn.oversize.design/assets/illustrations/scenes/about-layer1.png"), urlCache: .imageCache, scale: scale) {
-                        $0
-                            .resizable()
-                            .scaledToFit()
-                            .blur(radius: blur)
-                    } placeholder: {
-                        Rectangle()
-                            .fillSurfaceTertiary()
-                            .rotationEffect(.degrees(45))
-                            .opacity(0)
-                            .frame(height: imagePlaceholderHeight)
-                    }
-                    .offset(y: -(offset * -0.04))
-                }
-                .scaleEffect(imageScale)
-                .opacity(isLargeScreen ? 1 : oppacity)
-            }
+    private var coverHeight: CGFloat {
+        imageHeight * max(1, (1 + coverScale) / 2)
+    }
+
+    private func handle(_ action: AboutActionsView.Action) {
+        switch action {
+        case .suggestIdea:
+            reducer(.onTapSuggestIdea)
+        case .share:
+            reducer(.onTapShare)
         }
     }
 
-    private var footer: some View {
-        HStack {
-            Spacer()
-
-            VStack(alignment: .center) {
-                if let authorLink = Info.Company.websiteUrl {
-                    Link(destination: authorLink) {
-                        if let developerName = Info.Developer.name,
-                           let appVersion = Info.App.version?.description,
-                           let appName = Info.App.name,
-                           let appBuild = Info.App.build
-                        {
-                            Text("© 2026 \(developerName). \(appName) \(appVersion) (\(appBuild))")
-                                .footnote()
-                                .foregroundColor(.onBackgroundTertiary)
-                        } else {
-                            Text("Developer")
-                                .footnote()
-                                .foregroundColor(.onBackgroundTertiary)
-                        }
-                    }
-                }
-            }
-
-            Spacer()
-        }
-        .padding(.top, .small)
-        .padding(.bottom, 40)
-    }
-
-    var rateSettingsIcon: Image {
-        switch iconStyle {
-        case .line:
-            Image.Base.heart
-        case .fill:
-            Image.Base.Heart.fill
-        case .twoTone:
-            Image.Base.Heart.TwoTone.fill
-        }
-    }
-
-    var ideaSettingsIcon: Image {
-        switch iconStyle {
-        case .line:
-            Image.Electricity.lamp
-        case .fill:
-            Image.Electricity.Lamp.fill
-        case .twoTone:
-            Image.Electricity.Lamp.TwoTone.fill
-        }
-    }
-
-    var shareSettingsIcon: Image {
-        switch iconStyle {
-        case .line:
-            Image.Base.send
-        case .fill:
-            Image.Base.Send.fill
-        case .twoTone:
-            Image.Base.Send.TwoTone.fill
+    private func handle(_ action: AboutLinksView.Action) {
+        switch action {
+        case .openResources:
+            reducer(.onTapOurResources)
+        case let .openLink(url):
+            reducer(.onTapLink(url))
         }
     }
 }
 
 #Preview {
-    AboutView()
+    About.build()
 }

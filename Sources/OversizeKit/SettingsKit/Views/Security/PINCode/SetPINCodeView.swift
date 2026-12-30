@@ -1,90 +1,64 @@
 //
-// Copyright © 2023 Alexander Romanov
-// SetPINCodeView.swift
+// Copyright © 2026 Alexander Romanov
+// SetPINCodeView.swift, created on 30.12.2026
 //
 
-import NavigatorUI
+import OversizeArchitecture
 import OversizeLocalizable
 import OversizeNavigation
 import OversizeUI
 import SwiftUI
 
-public struct SetPINCodeView: View {
-    @Environment(\.navigator) var navigator
-    // @Environment(HUDRouter.self) private var hudRouter: HUDRouter
-    @ObservedObject var viewModel: SetPINCodeViewModel
-    @Environment(\.dismiss) var dismiss
-
-    public init(action: PINCodeAction) {
-        viewModel = SetPINCodeViewModel(action: action)
-    }
-
+@View(module: SetPINCode.self)
+public struct SetPINCodeView: ViewProtocol {
     public var body: some View {
-        stateView(state: viewModel.state)
+        lockscreen
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button {
-                        navigator.dismiss()
+                        reducer(.onTapClose)
                     } label: {
                         Image.Base.close.icon()
                     }
                 }
             }
+            .navigationBack($viewState.isDismissed, to: .presentation)
     }
 
     @ViewBuilder
-    private func stateView(state: SetPINCodeViewState) -> some View {
-        switch state {
+    private var lockscreen: some View {
+        switch viewState.step {
         case .oldPINField:
             LockscreenView(
-                pinCode: $viewModel.oldCodeField,
-                state: $viewModel.authState,
-                maxCount: viewModel.maxCount,
+                pinCode: $viewState.oldPINCode,
+                state: $viewState.authState,
                 title: L10n.Security.oldPINCode,
-                errorText: viewModel.errorText
+                errorText: viewState.errorText
             ) {
-                viewModel.checkOldPINCode()
-            } biometricAction: {}
-
+                reducer(.onEnterOldPINCode)
+            }
         case .newPINField:
             LockscreenView(
-                pinCode: $viewModel.newPinCodeField,
-                state: $viewModel.authState,
-                maxCount: viewModel.maxCount,
+                pinCode: $viewState.newPINCode,
+                state: $viewState.authState,
                 title: L10n.Security.newPINCode,
-                errorText: viewModel.errorText
+                errorText: viewState.errorText
             ) {
-                viewModel.checkNewPINCode()
-            } biometricAction: {}
-
+                reducer(.onEnterNewPINCode)
+            }
         case .confirmNewPINField:
             LockscreenView(
-                pinCode: $viewModel.confirmNewCodeField,
-                state: $viewModel.authState,
-                maxCount: viewModel.maxCount,
+                pinCode: $viewState.confirmedPINCode,
+                state: $viewState.authState,
                 title: L10n.Security.confirmPINCode,
-                errorText: viewModel.errorText
+                errorText: viewState.errorText
             ) {
-                Task {
-                    let result = await viewModel.checkConfirmNewPINCode()
-                    switch result {
-                    case true:
-                        dismiss()
-                        switch viewModel.action {
-                        case .set:
-                            break
-                        // hudRouter.present(L10n.Security.createPINCode)
-                        case .update:
-                            break
-                            // hudRouter.present(L10n.Security.pinChanged)
-                        }
-
-                    case false:
-                        break
-                    }
-                }
-
-            } biometricAction: {}
+                reducer(.onConfirmNewPINCode)
+            }
         }
     }
+}
+
+#Preview {
+    SetPINCode.build(input: .init(action: .set))
 }

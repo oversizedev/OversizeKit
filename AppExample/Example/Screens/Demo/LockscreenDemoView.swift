@@ -3,15 +3,16 @@
 // LockscreenDemoView.swift, created on 19.09.2026
 //
 
+import NavigatorUI
 import OversizeKit
 import OversizeUI
 import SwiftUI
 
 struct LockscreenDemoView: View {
+    @Environment(\.navigator) private var navigator
     @State private var pinCode: String = ""
     @State private var lockscreenState: LockscreenViewState = .locked
     @State private var isShowLockscreen = false
-    @State private var isShowSetPINCode = false
 
     var body: some View {
         Layout("Lockscreen") {
@@ -27,7 +28,7 @@ struct LockscreenDemoView: View {
                 .buttonStyle(.row)
 
                 Row("Set PIN code") {
-                    isShowSetPINCode = true
+                    navigator.navigate(to: SettingsDestinations.setPINCode)
                 } leading: {
                     Image(systemName: "number")
                 }
@@ -45,11 +46,6 @@ struct LockscreenDemoView: View {
             lockscreen
         }
         #endif
-        .sheet(isPresented: $isShowSetPINCode) {
-            NavigationStack {
-                SetPINCodeView(action: .set)
-            }
-        }
     }
 
     private var lockscreen: some View {
@@ -84,7 +80,7 @@ struct LockscreenDemoView: View {
 }
 
 #Preview {
-    NavigationStack {
+    ManagedNavigationStack {
         LockscreenDemoView()
     }
     .appEnvironment()

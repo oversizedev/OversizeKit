@@ -4,6 +4,7 @@
 //
 
 import Combine
+import FactoryKit
 import OversizeCore
 import OversizeNetwork
 import OversizeNotificationService
@@ -14,7 +15,6 @@ import SwiftUI
 #if canImport(LocalAuthentication)
 import LocalAuthentication
 #endif
-import FactoryKit
 
 @MainActor
 public final class LauncherViewModel: ObservableObject {
@@ -49,9 +49,21 @@ public final class LauncherViewModel: ObservableObject {
 
     let appUpdateAction: ((String, String?) -> Void)?
 
+    var pinCodeEnabled: Bool {
+        UserDefaults.standard.bool(forKey: SettingsService.Keys.pinCodeEnabend)
+    }
+
+    var biometricEnabled: Bool {
+        UserDefaults.standard.bool(forKey: SettingsService.Keys.biometricEnabled)
+    }
+
+    private var appLockTimeout: TimeInterval {
+        UserDefaults.standard.object(forKey: SettingsService.Keys.appLockTimeout) as? TimeInterval ?? 60
+    }
+
     var isShowLockscreen: Bool {
         if FeatureFlags.secure.lookscreen ?? false {
-            if settingsService.pinCodeEnabled || settingsService.biometricEnabled, authState != .unlocked {
+            if pinCodeEnabled || biometricEnabled, authState != .unlocked {
                 true
             } else {
                 false
@@ -116,19 +128,19 @@ public extension LauncherViewModel {
         await checkSpecialOffer()
     }
 
-    func checkPassword() {
+    func checkPassword() async {
         authState = .loading
+        try? await Task.sleep(for: .seconds(0.5))
 
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-            if self.pinCodeField == self.settingsService.getPINCode() {
-                self.authState = .unlocked
-                self.activeFullScreenSheet = nil
-                Log.notice("Unlocked by PIN")
-            } else {
-                self.authState = .error
-                self.pinCodeField = ""
-                Log.error("PIN unlock failed")
-            }
+        let pinCode = await settingsService.getPINCode()
+        if pinCodeField == pinCode {
+            authState = .unlocked
+            activeFullScreenSheet = nil
+            Log.notice("Unlocked by PIN")
+        } else {
+            authState = .error
+            pinCodeField = ""
+            Log.error("PIN unlock failed")
         }
     }
 
@@ -227,7 +239,7 @@ public extension LauncherViewModel {
             isReturningFromBackground = true
         case .active:
             Log.debug("App active")
-            if isNeedAuthCheking, appBackgroundDate.addingTimeInterval(settingsService.appLockTimeout) < Date() {
+            if isNeedAuthCheking, appBackgroundDate.addingTimeInterval(appLockTimeout) < Date() {
                 authState = .locked
                 isNeedAuthCheking = false
             }
