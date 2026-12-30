@@ -29,7 +29,7 @@ struct AppearanceSettingAdvancedView: View {
             .navigatable()
             .onPremiumTap()
 
-            Switch(isOn: theme.$borderApp) {
+            Switch(isOn: theme.allBorders) {
                 Row("Borders") {
                     onAction(.openBorders)
                 } leading: {
@@ -38,9 +38,6 @@ struct AppearanceSettingAdvancedView: View {
                 .premium()
             }
             .onPremiumTap()
-            .onChange(of: theme.borderApp) { _, isEnabled in
-                theme.setAllBorders(isEnabled: isEnabled)
-            }
 
             Row("Radius") {
                 onAction(.openRadius)

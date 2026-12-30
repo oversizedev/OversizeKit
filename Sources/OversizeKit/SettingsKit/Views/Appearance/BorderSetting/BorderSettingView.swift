@@ -15,10 +15,7 @@ public struct BorderSettingView: ViewProtocol {
     public var body: some View {
         NavigationLayout("Borders in app") {
             Section {
-                Toggle("Borders in app", isOn: theme.$borderApp)
-                    .onChange(of: theme.borderApp) { _, isEnabled in
-                        theme.setAllBorders(isEnabled: isEnabled)
-                    }
+                Toggle("Borders in app", isOn: theme.allBorders)
                     .headline()
                     .foregroundColor(.onSurfacePrimary)
                     .padding(.horizontal, .medium)

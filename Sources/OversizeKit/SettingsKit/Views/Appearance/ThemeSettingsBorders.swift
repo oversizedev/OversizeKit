@@ -4,13 +4,19 @@
 //
 
 import OversizeUI
+import SwiftUI
 
-@MainActor
 extension ThemeSettings {
-    func setAllBorders(isEnabled: Bool) {
-        borderSurface = isEnabled
-        borderButtons = isEnabled
-        borderControls = isEnabled
-        borderTextFields = isEnabled
+    var allBorders: Binding<Bool> {
+        Binding(
+            get: { self.borderApp },
+            set: { isEnabled in
+                self.borderApp = isEnabled
+                self.borderSurface = isEnabled
+                self.borderButtons = isEnabled
+                self.borderControls = isEnabled
+                self.borderTextFields = isEnabled
+            }
+        )
     }
 }
