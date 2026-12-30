@@ -11,14 +11,16 @@ import Synchronization
 
 final class NotificationsMock: LocalNotificationServiceProtocol {
     private let isAccessGranted: Bool
+    private let onRequestAccess: @Sendable () async -> Void
     private let storage: Mutex<[String: LocalNotification]> = .init([:])
 
     var pending: [String: LocalNotification] {
         storage.withLock { $0 }
     }
 
-    init(isAccessGranted: Bool = true) {
+    init(isAccessGranted: Bool = true, onRequestAccess: @escaping @Sendable () async -> Void = {}) {
         self.isAccessGranted = isAccessGranted
+        self.onRequestAccess = onRequestAccess
     }
 
     func requestAuthorization() async throws {}
@@ -46,7 +48,8 @@ final class NotificationsMock: LocalNotificationServiceProtocol {
     }
 
     func requestAccess() async -> Result<Bool, Error> {
-        isAccessGranted ? .success(true) : .failure(NotificationError.accessDenied)
+        await onRequestAccess()
+        return isAccessGranted ? .success(true) : .failure(NotificationError.accessDenied)
     }
 }
 #endif

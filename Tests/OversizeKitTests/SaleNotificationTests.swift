@@ -184,6 +184,18 @@ struct SaleNotificationTests {
         #expect(state.isAccessDeniedAlertPresented)
         #expect(await service.isEnabled == false)
     }
+
+    @Test("Turning sale notifications off wins over a pending access request")
+    func disabledWhileRequestingAccess() async throws {
+        let notifications = NotificationsMock {
+            _ = await Container.shared.saleNotificationService().setEnabled(false)
+        }
+        let service = try makeService(notifications: notifications)
+        Container.shared.saleNotificationService.register { service }
+
+        _ = await service.setEnabled(true)
+        #expect(await service.isEnabled == false)
+    }
 }
 
 private extension SaleNotificationTests {
