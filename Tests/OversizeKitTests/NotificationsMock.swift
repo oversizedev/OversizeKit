@@ -1,0 +1,48 @@
+//
+// Copyright © 2026 Alexander Romanov
+// NotificationsMock.swift, created on 30.12.2026
+//
+
+#if !os(tvOS)
+import Foundation
+import OversizeNotificationService
+import Synchronization
+
+final class NotificationsMock: LocalNotificationServiceProtocol {
+    private let storage: Mutex<[String: LocalNotification]> = .init([:])
+
+    var pending: [String: LocalNotification] {
+        storage.withLock { $0 }
+    }
+
+    func requestAuthorization() async throws {}
+
+    func fetchCurrentSettings() async {}
+
+    func schedule(localNotification: LocalNotification) async {
+        storage.withLock { $0[localNotification.id.uuidString] = localNotification }
+    }
+
+    func scheduleNotification(
+        id _: UUID,
+        title _: String,
+        body _: String,
+        timeInterval _: Double,
+        repeatNotification _: Bool,
+        scheduleType _: LocalNotification.ScheduleType,
+        dateComponents _: DateComponents
+    ) async {}
+
+    func fetchPendingIds() async -> [String] {
+        Array(pending.keys)
+    }
+
+    func removeRequest(withIdentifier identifier: String) {
+        storage.withLock { $0[identifier] = nil }
+    }
+
+    func requestAccess() async -> Result<Bool, Error> {
+        .success(true)
+    }
+}
+#endif

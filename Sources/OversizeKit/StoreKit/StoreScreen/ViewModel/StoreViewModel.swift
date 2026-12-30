@@ -20,6 +20,7 @@ public class StoreViewModel: ObservableObject {
     @Injected(\.storeProductsService) private var storeProductsService: StoreProductsService
     #if !os(tvOS)
     @Injected(\.localNotificationService) var localNotificationService: LocalNotificationServiceProtocol
+    @Injected(\.saleNotificationService) private var saleNotificationService: SaleNotificationService
     #endif
 
     @Published public var state: LoadingState<StoreKitProducts> = .idle
@@ -328,6 +329,9 @@ extension StoreViewModel {
                 isPremium = true
                 isPremiumActivated = true
                 isBuyLoading = false
+                #if !os(tvOS)
+                await saleNotificationService.sync()
+                #endif
                 return true
             case .failure:
                 isBuyLoading = false

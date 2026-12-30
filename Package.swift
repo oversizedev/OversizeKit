@@ -173,6 +173,10 @@ let package = Package(
             dependencies: [
                 "OversizeKit",
                 .product(name: "NavigatorUI", package: "Navigator"),
+                .product(name: "OversizeNetwork", package: "OversizeNetwork"),
+                .product(name: "OversizeNotificationService", package: "OversizeServices"),
+                .product(name: "FactoryKit", package: "Factory"),
+                .product(name: "FactoryTesting", package: "Factory"),
             ]
         ),
         .testTarget(

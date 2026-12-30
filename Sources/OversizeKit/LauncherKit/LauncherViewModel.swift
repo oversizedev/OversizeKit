@@ -3,8 +3,10 @@
 // LauncherViewModel.swift
 //
 
+import Combine
 import OversizeCore
 import OversizeNetwork
+import OversizeNotificationService
 import OversizeServices
 import OversizeStoreService
 import OversizeUI
@@ -23,6 +25,10 @@ public final class LauncherViewModel: ObservableObject {
     @Injected(\.storeKitService) private var storeKitService: StoreKitService
     @Injected(\.storeProductsService) private var storeProductsService: StoreProductsService
     @Injected(\.networkService) var networkService
+    #if !os(tvOS)
+    @Injected(\.localNotificationService) private var localNotificationService: LocalNotificationServiceProtocol
+    @Injected(\.saleNotificationService) private var saleNotificationService: SaleNotificationService
+    #endif
 
     @AppStorage("AppState.PremiumState") var isPremium: Bool = false
     @AppStorage("AppState.SubscriptionsState") var subscriptionsState: RenewalState = .expired
@@ -34,6 +40,10 @@ public final class LauncherViewModel: ObservableObject {
     @Published var activeFullScreenSheet: FullScreenSheet?
     @Published var isShowSplashScreen: Bool = true
     @Published var isNeedAuthCheking = false
+    @Published private(set) var pendingSaleOfferId: Int?
+    private var isReturningFromBackground = false
+    private var saleOfferTask: Task<Void, Never>?
+    private var notificationTaps: AnyCancellable?
 
     let firstRunAction: (() -> Void)?
 
@@ -65,6 +75,13 @@ public final class LauncherViewModel: ObservableObject {
                 appVersion: Info.App.version?.description
             ))
         }
+        notificationTaps = NotificationCenter.default
+            .publisher(for: Notification.Name("Deeplink"))
+            .receive(on: DispatchQueue.main)
+            .compactMap { SaleNotificationPlan.offerId(from: $0.userInfo) }
+            .sink { [weak self] offerId in
+                self?.pendingSaleOfferId = offerId
+            }
     }
 }
 
@@ -94,6 +111,7 @@ public extension LauncherViewModel {
     func launcherSheetsCheck() async {
         await checkOnboarding()
         guard contentType != .onboarding else { return }
+        await openPendingSaleOffer()
         await checkAppRate()
         await checkSpecialOffer()
     }
@@ -181,6 +199,7 @@ public extension LauncherViewModel {
         appStateService.appRun()
 
         await checkPremium()
+        await syncSaleNotifications()
     }
 
     func fetchAndShowWhatsNew() async {
@@ -205,11 +224,16 @@ public extension LauncherViewModel {
             appBackgroundDate = Date()
             pinCodeField = ""
             isNeedAuthCheking = true
+            isReturningFromBackground = true
         case .active:
             Log.debug("App active")
             if isNeedAuthCheking, appBackgroundDate.addingTimeInterval(settingsService.appLockTimeout) < Date() {
                 authState = .locked
                 isNeedAuthCheking = false
+            }
+            if isReturningFromBackground {
+                isReturningFromBackground = false
+                Task { await syncSaleNotifications() }
             }
         @unknown default:
             break
@@ -284,16 +308,67 @@ public extension LauncherViewModel {
         }
     }
 
+    func syncSaleNotifications() async {
+        #if !os(tvOS)
+        await saleNotificationService.sync()
+        #endif
+    }
+
+    func openPendingSaleOffer() async {
+        if let saleOfferTask {
+            return await saleOfferTask.value
+        }
+        if case let .specialOffer(event) = activeFullScreenSheet, event.id == pendingSaleOfferId {
+            pendingSaleOfferId = nil
+        }
+        guard let offerId = pendingSaleOfferId, isReadyForSaleOffer else { return }
+        pendingSaleOfferId = nil
+        let task = Task {
+            defer { saleOfferTask = nil }
+            await openSaleOffer(id: offerId)
+        }
+        saleOfferTask = task
+        await task.value
+    }
+
+    private func openSaleOffer(id: Int) async {
+        guard StoreConfiguration.isStoreAvailable, !isPremium,
+              case let .success(offers) = await networkService.fetchSpecialOffers(),
+              let offer = offers.first(where: { $0.id == id }),
+              checkDateInSelectedPeriod(startDate: offer.startDate, endDate: offer.endDate),
+              await isOfferProductLoaded()
+        else { return }
+        guard isReadyForSaleOffer else {
+            pendingSaleOfferId = id
+            return
+        }
+        activeFullScreenSheet = .specialOffer(event: offer)
+        Log.notice("Offer opened from notification")
+    }
+
+    private var isReadyForSaleOffer: Bool {
+        guard contentType == .content, !isShowLockscreen else { return false }
+        switch activeFullScreenSheet {
+        case nil, .specialOffer: return true
+        default: return false
+        }
+    }
+
     func fetchAndSetSpecialOffer() async {
         let result = await networkService.fetchSpecialOffers()
         switch result {
         case let .success(offers):
             Log.info("Offers loaded")
-            guard let offer = offers.first(where: { checkDateInSelectedPeriod(startDate: $0.startDate, endDate: $0.endDate) }),
+            let activeOffers = offers.filter { checkDateInSelectedPeriod(startDate: $0.startDate, endDate: $0.endDate) }
+            let announcedOfferId = AnnouncedSaleOfferStorage().announcedOfferId(now: Date())
+            let announcedOffer = activeOffers.first { $0.id == announcedOfferId && $0.id != lastClosedSpecialOffer }
+            guard let offer = announcedOffer ?? activeOffers.first,
                   offer.id != lastClosedSpecialOffer,
                   await isOfferProductLoaded(),
                   !isPremium,
-                  activeFullScreenSheet == nil
+                  activeFullScreenSheet == nil,
+                  pendingSaleOfferId == nil,
+                  saleOfferTask == nil
             else { return }
             activeFullScreenSheet = .specialOffer(event: offer)
             Log.notice("Offer shown")

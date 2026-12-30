@@ -112,7 +112,7 @@ extension SettingsView {
                 .navigatable()
             }
 
-            if FeatureFlags.app.notifications.valueOrFalse {
+            if isNotificationsAvailable {
                 Row(L10n.Settings.notifications) {
                     navigator.navigate(to: SettingsDestinations.notifications)
 
@@ -124,6 +124,14 @@ extension SettingsView {
 
             appSection
         }
+    }
+
+    private var isNotificationsAvailable: Bool {
+        #if os(tvOS)
+        FeatureFlags.app.notifications.valueOrFalse
+        #else
+        FeatureFlags.app.notifications.valueOrFalse || StoreConfiguration.isStoreAvailable
+        #endif
     }
 
     @available(macOS 13.0, *)
