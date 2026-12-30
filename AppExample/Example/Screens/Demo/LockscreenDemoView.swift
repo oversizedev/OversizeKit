@@ -80,7 +80,7 @@ struct LockscreenDemoView: View {
 }
 
 #Preview {
-    NavigationStack {
+    ManagedNavigationStack {
         LockscreenDemoView()
     }
     .appEnvironment()
