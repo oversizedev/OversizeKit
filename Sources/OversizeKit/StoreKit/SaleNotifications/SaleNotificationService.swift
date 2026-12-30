@@ -20,7 +20,7 @@ public actor SaleNotificationService {
     init(
         source: any SaleNotificationSource = StoreSaleNotificationSource(),
         storage: AnnouncedSaleOfferStorage = .init(),
-        calendar: Calendar = .current,
+        calendar: Calendar = .autoupdatingCurrent,
         now: @escaping @Sendable () -> Date = { Date() }
     ) {
         self.source = source
