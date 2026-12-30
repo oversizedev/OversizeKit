@@ -116,6 +116,33 @@ struct SettingsViewModelsTests {
         await viewModel.handleAction(.onChangeTab(.other))
         #expect(state.activeTab == .other)
     }
+
+    @Test("Tapping an app selects only that app")
+    func aboutAppSelection() async {
+        let state = AboutViewState(input: nil)
+        let viewModel = AboutViewModel(state: state, input: nil, output: nil)
+
+        await viewModel.handleAction(.onTapApp(id: "2"))
+        #expect(state.presentedAppId == "2")
+    }
+
+    @Test("Mail from the support and feedback screens opens the composer")
+    func mailDestinations() async {
+        let mail = SettingsMail(recipient: "support@example.com", subject: "Support", content: "Text")
+        let supportState = SupportViewState(input: nil)
+        await SupportViewModel(state: supportState, input: nil, output: nil).handleAction(.onTapMail(mail))
+        #expect(supportState.destination == .sendMail(to: "support@example.com", subject: "Support", content: "Text"))
+
+        let feedbackState = FeedbackViewState(input: nil)
+        await FeedbackViewModel(state: feedbackState, input: nil, output: nil).handleAction(.onTapMail(mail))
+        #expect(feedbackState.destination == mail.destination)
+    }
+
+    @Test("Mail link escapes the subject and body")
+    func mailURL() {
+        let mail = SettingsMail(recipient: "support@example.com", subject: "A & B", content: "One\nTwo")
+        #expect(mail.url?.absoluteString == "mailto:support@example.com?subject=A%20%26%20B&body=One%0ATwo")
+    }
 }
 
 @Suite("Set PIN code", .container)

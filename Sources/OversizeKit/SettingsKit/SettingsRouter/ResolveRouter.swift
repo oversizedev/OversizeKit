@@ -21,14 +21,14 @@ extension SettingsDestinations: NavigationDestination {
         case let .premiumFeature(feature: feature):
             StoreFeatureDetailView(selection: feature)
         case .about:
-            AboutView()
+            About.build()
         case .feedback:
-            FeedbackView()
+            Feedback.build()
                 .presentationDetents([.height(485)])
         case .ourResources:
-            OurResourcesView()
+            OurResources.build()
         case .support:
-            SupportView()
+            Support.build()
                 .presentationDetents([.height(460)])
         case .border:
             BorderSetting.build()
