@@ -47,7 +47,7 @@ struct LockscreenDemoView: View {
         #endif
         .sheet(isPresented: $isShowSetPINCode) {
             NavigationStack {
-                SetPINCodeView(action: .set)
+                SetPINCode.build(input: .init(action: .set))
             }
         }
     }

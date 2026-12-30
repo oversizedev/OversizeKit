@@ -29,6 +29,20 @@ public actor SaleNotificationService {
         self.now = now
     }
 
+    public var isEnabled: Bool {
+        UserDefaults.standard.bool(forKey: SaleNotificationSettings.isEnabledKey)
+    }
+
+    public func setEnabled(_ isEnabled: Bool) async -> Result<Void, Error> {
+        var result: Result<Void, Error> = .success(())
+        if isEnabled, case let .failure(error) = await localNotificationService.requestAccess() {
+            result = .failure(error)
+        }
+        UserDefaults.standard.set(isEnabled && result.isSuccess, forKey: SaleNotificationSettings.isEnabledKey)
+        await sync()
+        return result
+    }
+
     public func sync() async {
         if await !source.isAllowed() {
             await replaceScheduled(with: nil)

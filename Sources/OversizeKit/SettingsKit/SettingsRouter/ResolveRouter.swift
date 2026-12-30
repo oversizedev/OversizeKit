@@ -13,11 +13,11 @@ extension SettingsDestinations: NavigationDestination {
         case .premium:
             StoreView()
         case .soundAndVibration:
-            SoundsAndVibrationsSettingsView()
+            SoundsAndVibrationsSettings.build()
         case .appearance:
             AppearanceSettingView()
         case .sync:
-            SyncSettingsView()
+            SyncSettings.build()
         case let .premiumFeature(feature: feature):
             StoreFeatureDetailView(selection: feature)
         case .about:
@@ -37,13 +37,13 @@ extension SettingsDestinations: NavigationDestination {
         case .radius:
             RadiusSettingView()
         case .notifications:
-            NotificationsSettingsView()
+            NotificationsSettings.build()
         case .setPINCode:
-            SetPINCodeView(action: .set)
+            SetPINCode.build(input: .init(action: .set))
         case .updatePINCode:
-            SetPINCodeView(action: .update)
+            SetPINCode.build(input: .init(action: .update))
         case .security:
-            SecuritySettingsView()
+            SecuritySettings.build()
         case let .offer(event: event):
             StoreSpecialOfferView(event: event)
         case let .webView(url: url):

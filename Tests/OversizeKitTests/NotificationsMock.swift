@@ -5,19 +5,23 @@
 
 #if !os(tvOS)
 import Foundation
+import OversizeCore
 import OversizeNotificationService
 import Synchronization
 
 final class NotificationsMock: LocalNotificationServiceProtocol {
+    private let isAccessGranted: Bool
     private let storage: Mutex<[String: LocalNotification]> = .init([:])
 
     var pending: [String: LocalNotification] {
         storage.withLock { $0 }
     }
 
-    func requestAuthorization() async throws {}
+    init(isAccessGranted: Bool = true) {
+        self.isAccessGranted = isAccessGranted
+    }
 
-    func fetchCurrentSettings() async {}
+    func requestAuthorization() async throws {}
 
     func schedule(localNotification: LocalNotification) async {
         storage.withLock { $0[localNotification.id.uuidString] = localNotification }
@@ -42,7 +46,7 @@ final class NotificationsMock: LocalNotificationServiceProtocol {
     }
 
     func requestAccess() async -> Result<Bool, Error> {
-        .success(true)
+        isAccessGranted ? .success(true) : .failure(NotificationError.accessDenied)
     }
 }
 #endif

@@ -1,51 +1,62 @@
 //
-// Copyright © 2022 Alexander Romanov
-// NotificationsSettingsView.swift
+// Copyright © 2026 Alexander Romanov
+// NotificationsSettingsView.swift, created on 30.12.2026
 //
 
-import FactoryKit
+import OversizeArchitecture
 import OversizeLocalizable
 import OversizeNavigation
-import OversizeServices
-import OversizeStoreService
 import OversizeUI
 import SwiftUI
 
-// swiftlint:disable line_length
-
-public struct NotificationsSettingsView: View {
-    @StateObject var settingsService = SettingsService()
-    #if !os(tvOS)
-    @Injected(\.saleNotificationService) private var saleNotificationService: SaleNotificationService
-    #endif
-
-    public init() {}
+@View(module: NotificationsSettings.self)
+public struct NotificationsSettingsView: ViewProtocol {
+    @Environment(\.openURL) private var openURL
 
     public var body: some View {
         NavigationLayout(L10n.Settings.notifications) {
-            if FeatureFlags.app.notifications.valueOrFalse || !StoreConfiguration.isStoreAvailable {
-                soundsAndVibrations
+            if viewState.isNotificationsSwitchAvailable {
+                Section {
+                    Switch(L10n.Settings.notifications, isOn: Binding(
+                        get: { viewState.notificationEnabled },
+                        set: { reducer(.onChangeNotifications(isEnabled: $0)) }
+                    ))
+                }
             }
             #if !os(tvOS)
-            if StoreConfiguration.isStoreAvailable {
-                SaleNotificationsSection()
-                    .disabled(FeatureFlags.app.notifications.valueOrFalse && !settingsService.notificationEnabled)
+            if viewState.isSaleNotificationsAvailable {
+                SaleNotificationsSection(isEnabled: viewState.saleNotificationsEnabled) {
+                    reducer(.onChangeSaleNotifications(isEnabled: $0))
+                }
+                .disabled(viewState.isSaleNotificationsDisabled)
             }
             #endif
         }
         .listLayoutStyle(.insetGrouped)
-        #if !os(tvOS)
-        .onChange(of: settingsService.notificationEnabled) { _, _ in
-            Task { await saleNotificationService.sync() }
+        .task { reducer(.onAppear) }
+        .alert("Notifications are turned off", isPresented: $viewState.isAccessDeniedAlertPresented) {
+            if let systemSettingsURL {
+                Button("Open Settings") {
+                    openURL(systemSettingsURL)
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Allow notifications in the system settings to hear about sales.")
         }
+    }
+
+    private var systemSettingsURL: URL? {
+        #if os(iOS)
+        URL(string: UIApplication.openNotificationSettingsURLString)
+        #elseif os(macOS)
+        URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension")
+        #else
+        nil
         #endif
     }
 }
 
-extension NotificationsSettingsView {
-    private var soundsAndVibrations: some View {
-        Section {
-            Switch(L10n.Settings.notifications, isOn: $settingsService.notificationEnabled)
-        }
-    }
+#Preview {
+    NotificationsSettings.build()
 }

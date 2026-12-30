@@ -17,7 +17,6 @@ public struct SettingsView<AppSection: View, HeadSection: View>: View {
     @Environment(\.navigator) var navigator
     @Environment(\.iconStyle) var iconStyle: IconStyle
     @Environment(\.theme) var theme: ThemeSettings
-    @StateObject var settingsService = SettingsService()
 
     let appSection: AppSection
     let headSection: HeadSection

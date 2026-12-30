@@ -11,12 +11,12 @@ import SwiftUI
 
 public struct AppEnvironmentModifier: ViewModifier {
     @Injected(\.appStateService) private var appState: AppStateService
-    @Injected(\.settingsService) private var settingsService: SettingsServiceProtocol
     @Injected(\.appStoreReviewService) private var appStoreReviewService: AppStoreReviewService
 
     @Environment(\.scenePhase) private var scenePhase: ScenePhase
     @Environment(\.theme) private var theme: ThemeSettings
     @AppStorage("AppState.PremiumState") private var isPremium: Bool = false
+    @AppStorage(SettingsService.Keys.blurMinimizeEnabend) private var blurMinimizeEnabled: Bool = false
 
     @State private var blurRadius: CGFloat = 0
 
@@ -39,19 +39,19 @@ public struct AppEnvironmentModifier: ViewModifier {
     private func onChangeScenePhase(_ phase: ScenePhase) {
         switch phase {
         case .active:
-            if settingsService.blurMinimizeEnabled {
+            if blurMinimizeEnabled {
                 withAnimation {
                     blurRadius = 0
                 }
             }
         case .background:
-            if settingsService.blurMinimizeEnabled {
+            if blurMinimizeEnabled {
                 withAnimation {
                     blurRadius = 10
                 }
             }
         case .inactive:
-            if settingsService.blurMinimizeEnabled {
+            if blurMinimizeEnabled {
                 withAnimation {
                     blurRadius = 10
                 }
